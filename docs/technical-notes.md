@@ -234,7 +234,7 @@ While the major version is `0`, the CSV schema is not frozen, and a breaking cha
 | `0.2.1` | Rewords the Kindroid privacy note |
 | `0.3.0` | Claude support: the chat open in the tab, same eight-column CSV |
 | `0.4.0` | ChatGPT and Gemini support; the CSV drops the `ID` column and has seven columns |
-| `0.5.0` | The CSV adds an empty `Notes` column at the end, for participants' notes, and has eight columns |
+| `0.5.0` | The CSV adds an empty `Notes` column after `Reaction`, for participants' notes: eight columns, without `ID` |
 | later `0.x.0` | Each further platform, feature or CSV column change |
 | `1.0.0` | CSV schema frozen for a running study |
 
