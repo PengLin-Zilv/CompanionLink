@@ -27,7 +27,7 @@ p040 -> P040.csv
 The CSV header is:
 
 ```csv
-Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction
+Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction,Notes
 ```
 
 | Column | Format |
@@ -50,6 +50,10 @@ Claude also uses the same columns and order: participant messages use `Me` and C
 ChatGPT uses the same columns and order: participant messages use `Me` and ChatGPT's use `ChatGPT`; Reaction is `N/A`. One file holds one chat, only the versions shown on screen. Text is the message's text and voice transcripts; images, files, canvas, tool use and reasoning are left out.
 
 Gemini uses the same columns: the AI's messages use `Gemini`, and Reaction is `N/A`. A prompt and its reply are one turn with one time, so each turn gives two rows with the same timestamps, the reply above the prompt. Cards in a reply stay in Text as placeholder links.
+
+Every platform ends each row with `Notes`, empty in every row and present in a file with only the column names, for participants to fill in after export, one cell per message. It was added in 0.5.0 after the other columns, which keep their order: scripts that select columns by name still work, and scripts that expect seven columns need updating.
+
+A file saved from Excel as CSV UTF-8 (Comma delimited) is still UTF-8, so the README's R and Python settings read it; both accept a file with or without a byte order mark. Excel's other CSV types write the computer's legacy encoding instead: characters outside it, such as emojis, are lost, and the README's settings misread accented letters. Excel writes each cell as it displays it, which changes the local and Eastern timestamps and some text; the [Replika researcher guide](replika/researcher-guide.md#notes-column) lists what to expect. Excel also opens and saves CSV files with the computer's list separator: where that is a semicolon, as in much of continental Europe, the file does not split into columns when opened, and a file saved there uses semicolons.
 
 ## How Each Export Works And When It Stops
 
@@ -230,6 +234,7 @@ While the major version is `0`, the CSV schema is not frozen, and a breaking cha
 | `0.2.1` | Rewords the Kindroid privacy note |
 | `0.3.0` | Claude support: the chat open in the tab, same eight-column CSV |
 | `0.4.0` | ChatGPT and Gemini support; the CSV drops the `ID` column and has seven columns |
+| `0.5.0` | The CSV adds an empty `Notes` column at the end, for participants' notes, and has eight columns |
 | later `0.x.0` | Each further platform, feature or CSV column change |
 | `1.0.0` | CSV schema frozen for a running study |
 
