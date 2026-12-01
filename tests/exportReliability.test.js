@@ -178,7 +178,7 @@ test("numeric IDs and epoch timestamps work, and a string echo of a numeric ID i
   assert.deepEqual(result.rows, [{
     Timestamp_Local: "2026-09-01 05:00:00", Local_Timezone: "America/Los_Angeles",
     Timestamp_UTC: "2026-09-01T12:00:00.000Z", Timestamp_Eastern: "2026-09-01 08:00:00",
-    From: "Me", Text: "7", Reaction: "Like"
+    From: "Me", Text: "7", Reaction: "Like", Notes: ""
   }]);
 });
 

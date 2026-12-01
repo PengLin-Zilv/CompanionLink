@@ -38,7 +38,7 @@ Participants install CompanionLink in Google Chrome on a computer, from its [Chr
 
 ## What The File Contains
 
-One row per message, newest first, in seven columns:
+One row per message, newest first, in eight columns:
 
 | Column | Meaning |
 | --- | --- |
@@ -49,8 +49,11 @@ One row per message, newest first, in seven columns:
 | `From` | `Me` for the participant; `Rep`, `Kin`, `Claude`, `ChatGPT` or `Gemini` for the AI |
 | `Text` | The message as written, line breaks included |
 | `Reaction` | Replika's reaction, or `None`; `N/A` for the other apps (not available) |
+| `Notes` | Empty, for the participant's own notes on each message |
 
-The file opens correctly in Excel. In R, read it with `fileEncoding = "UTF-8-BOM"`; in Python, open it with `open(path, encoding="utf-8-sig", newline="")`. Dates with no messages give a file with only the column names.
+The file opens correctly in Excel. In R, read it with `read.csv(path, fileEncoding = "UTF-8-BOM", colClasses = "character")`, which keeps every column as text, so an empty `Notes` column reads as `""`, not `NA`; in Python, open it with `open(path, encoding="utf-8-sig", newline="")`. Dates with no messages give a file with only the column names.
+
+Participants who add notes in Excel save a copy with **File → Save As**, named with ` notes` added (such as `P040 notes.csv`) and saved as **CSV UTF-8 (Comma delimited)**; other CSV types can turn emojis and other characters into question marks. The downloaded file stays unchanged. A notes file reads with the same R and Python settings, but Excel can change the local and Eastern timestamps and some `Text` in it, so take only `Notes` from it ([how to combine the two](docs/replika/researcher-guide.md#notes-column)).
 
 ## Privacy
 

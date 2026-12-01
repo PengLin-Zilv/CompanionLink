@@ -27,7 +27,7 @@ p040 -> P040.csv
 The CSV header is:
 
 ```csv
-Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction
+Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction,Notes
 ```
 
 | Column | Format |
@@ -50,6 +50,10 @@ Claude also uses the same columns and order: participant messages use `Me` and C
 ChatGPT uses the same columns and order: participant messages use `Me` and ChatGPT's use `ChatGPT`; Reaction is `N/A`. One file holds one chat, only the versions shown on screen. Text is the message's text and voice transcripts; images, files, canvas, tool use and reasoning are left out.
 
 Gemini uses the same columns: the AI's messages use `Gemini`, and Reaction is `N/A`. A prompt and its reply are one turn with one time, so each turn gives two rows with the same timestamps, the reply above the prompt. Cards in a reply stay in Text as placeholder links.
+
+Every platform ends each row with `Notes`, empty in every row and present in a file with only the column names, for participants to fill in after export, one cell per message. It was added in 0.5.0 after the other columns, which keep their order: scripts that select columns by name still work, and scripts that expect seven columns need updating.
+
+A file saved from Excel as CSV UTF-8 (Comma delimited) is still UTF-8, so the README's R and Python settings read it; both accept a file with or without a byte order mark. Excel's other CSV types write the computer's legacy encoding instead: characters outside it, such as emojis, are lost, and accented letters are written in a form the README's settings cannot read: Python stops with a decoding error, and R may stop reading at the first line that contains one, with only a warning. Check that a notes file has as many rows as its download. Excel writes each cell as it displays it, which changes the local and Eastern timestamps and some text; the [Replika researcher guide](replika/researcher-guide.md#notes-column) lists what to expect. Excel also opens and saves CSV files with the computer's list separator: where that is a semicolon, as in much of continental Europe, the file does not split into columns when opened, and a file saved there uses semicolons.
 
 ## How Each Export Works And When It Stops
 
@@ -200,7 +204,7 @@ The tests cover:
 - platform detection when the popup opens;
 - popup submission through CSV download with simulated browser/network boundaries in multiple time zones, with byte-exact golden files for Replika, Kindroid, Claude, ChatGPT and Gemini.
 
-A complete release check also requires manual exports from an authenticated Replika web account, a Kindroid account, a Claude account, a ChatGPT account and a Gemini account.
+A complete release check also requires manual exports from an authenticated Replika web account, a Kindroid account, a Claude account, a ChatGPT account and a Gemini account. When the CSV columns change, the release check also opens one export per platform, and one with only the column names, in Excel for Windows and Excel for Mac, and confirms the columns are as documented. It then adds a note, saves a notes file as the participant guides describe, confirms that the downloaded file's sha256 is unchanged, and reads both files with the README's R and Python settings: both read without errors or warnings, both files have the same number of rows, every row has as many fields as the header or lacks only its empty last `Notes` cell, a message with line breaks stays one row, and `From`, `Timestamp_UTC` and `Local_Timezone` match.
 
 ```text
 extension/     Chrome extension source
@@ -230,6 +234,7 @@ While the major version is `0`, the CSV schema is not frozen, and a breaking cha
 | `0.2.1` | Rewords the Kindroid privacy note |
 | `0.3.0` | Claude support: the chat open in the tab, same eight-column CSV |
 | `0.4.0` | ChatGPT and Gemini support; the CSV drops the `ID` column and has seven columns |
+| `0.5.0` | The CSV adds an empty `Notes` column after `Reaction`, for participants' notes: eight columns, without `ID` |
 | later `0.x.0` | Each further platform, feature or CSV column change |
 | `1.0.0` | CSV schema frozen for a running study |
 

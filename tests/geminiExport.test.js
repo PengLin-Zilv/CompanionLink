@@ -27,22 +27,22 @@ const SENTINELS = [
 ];
 const leaks = (value) => SENTINELS.filter((sentinel) => String(value).includes(sentinel));
 
-const HEADER = "Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction";
+const HEADER = "Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction,Notes";
 const GOLDEN_ROWS = [
-  "2026-10-13 23:59:59,America/Los_Angeles,2026-10-14T06:59:59.999Z,2026-10-14 02:59:59,Gemini,Goodnight!,N/A",
-  "2026-10-13 23:59:59,America/Los_Angeles,2026-10-14T06:59:59.999Z,2026-10-14 02:59:59,Me,Last moment of To,N/A",
-  "2026-10-13 09:00:00,America/Los_Angeles,2026-10-13T16:00:00.000Z,2026-10-13 12:00:00,Gemini,What a lovely photo.,N/A",
-  "2026-10-13 09:00:00,America/Los_Angeles,2026-10-13T16:00:00.000Z,2026-10-13 12:00:00,Me,,N/A",
-  "2026-10-13 08:00:00,America/Los_Angeles,2026-10-13T15:00:00.000Z,2026-10-13 11:00:00,Gemini,Draft two: Alex,N/A",
-  "2026-10-13 08:00:00,America/Los_Angeles,2026-10-13T15:00:00.000Z,2026-10-13 11:00:00,Me,Pick a name,N/A",
-  "2026-10-13 07:31:00,America/Los_Angeles,2026-10-13T14:31:00.000Z,2026-10-13 10:31:00,Gemini,\"Here it is:\nhttp://googleusercontent.com/image_generation_content/0\",N/A",
-  "2026-10-13 07:31:00,America/Los_Angeles,2026-10-13T14:31:00.000Z,2026-10-13 10:31:00,Me,Draw a cat,N/A",
-  "2026-10-13 06:00:05,America/Los_Angeles,2026-10-13T13:00:05.123Z,2026-10-13 09:00:05,Gemini,\" It’s fine — 你好 😊\n\n**Two ideas:**\n- Walk, then read\n- Rest\",N/A",
-  "2026-10-13 06:00:05,America/Los_Angeles,2026-10-13T13:00:05.123Z,2026-10-13 09:00:05,Me,\"She said \"\"hi\"\", then left\",N/A",
-  "2026-10-13 00:00:00,America/Los_Angeles,2026-10-13T07:00:00.000Z,2026-10-13 03:00:00,Gemini,Morning!,N/A",
-  "2026-10-13 00:00:00,America/Los_Angeles,2026-10-13T07:00:00.000Z,2026-10-13 03:00:00,Me,Good morning,N/A"
+  "2026-10-13 23:59:59,America/Los_Angeles,2026-10-14T06:59:59.999Z,2026-10-14 02:59:59,Gemini,Goodnight!,N/A,",
+  "2026-10-13 23:59:59,America/Los_Angeles,2026-10-14T06:59:59.999Z,2026-10-14 02:59:59,Me,Last moment of To,N/A,",
+  "2026-10-13 09:00:00,America/Los_Angeles,2026-10-13T16:00:00.000Z,2026-10-13 12:00:00,Gemini,What a lovely photo.,N/A,",
+  "2026-10-13 09:00:00,America/Los_Angeles,2026-10-13T16:00:00.000Z,2026-10-13 12:00:00,Me,,N/A,",
+  "2026-10-13 08:00:00,America/Los_Angeles,2026-10-13T15:00:00.000Z,2026-10-13 11:00:00,Gemini,Draft two: Alex,N/A,",
+  "2026-10-13 08:00:00,America/Los_Angeles,2026-10-13T15:00:00.000Z,2026-10-13 11:00:00,Me,Pick a name,N/A,",
+  "2026-10-13 07:31:00,America/Los_Angeles,2026-10-13T14:31:00.000Z,2026-10-13 10:31:00,Gemini,\"Here it is:\nhttp://googleusercontent.com/image_generation_content/0\",N/A,",
+  "2026-10-13 07:31:00,America/Los_Angeles,2026-10-13T14:31:00.000Z,2026-10-13 10:31:00,Me,Draw a cat,N/A,",
+  "2026-10-13 06:00:05,America/Los_Angeles,2026-10-13T13:00:05.123Z,2026-10-13 09:00:05,Gemini,\" It’s fine — 你好 😊\n\n**Two ideas:**\n- Walk, then read\n- Rest\",N/A,",
+  "2026-10-13 06:00:05,America/Los_Angeles,2026-10-13T13:00:05.123Z,2026-10-13 09:00:05,Me,\"She said \"\"hi\"\", then left\",N/A,",
+  "2026-10-13 00:00:00,America/Los_Angeles,2026-10-13T07:00:00.000Z,2026-10-13 03:00:00,Gemini,Morning!,N/A,",
+  "2026-10-13 00:00:00,America/Los_Angeles,2026-10-13T07:00:00.000Z,2026-10-13 03:00:00,Me,Good morning,N/A,"
 ];
-const GOLDEN_SHA256 = "2786880cf9c850bb3cbbfc28ed65ea4c5e23751c0e5444938c83afa7d8e119b5";
+const GOLDEN_SHA256 = "ac75ea330a3577393b904957182e618b35f401e9f3270374dbf09fa46570812f";
 
 test("golden Gemini export downloads exactly the pinned bytes from the chat open at popup open", () => {
   const result = runGemini();
