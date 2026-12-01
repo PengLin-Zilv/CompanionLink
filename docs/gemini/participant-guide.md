@@ -47,30 +47,40 @@ Both selected dates are included and use your computer's time zone automatically
 ## Add Notes
 
 If the research team asks you to add notes, type them in each file's last column,
-**Notes** (column H). Follow these steps for each file you add notes to. They use
-Microsoft Excel. If you do not have Excel, or it has no **CSV UTF-8** option when you
-save, ask the research team before saving.
+**Notes** (column H). You save each file's notes in a copy of it, its notes file, so
+the downloaded file stays as it is. Follow these steps for each file you add notes
+to. They use Microsoft Excel. If you do not have Excel, or it has no **CSV UTF-8**
+option when you save, ask the research team before saving.
 
-1. Open the downloaded file in Excel. If Excel asks whether to convert data, choose
-   **Don't Convert**.
+1. Open the file with Excel: right-click it and choose **Open With**, then **Excel**.
+   If all the text is in column A, close Excel without saving and tell the research
+   team. If Excel asks whether to convert data, choose **Don't Convert**.
 2. Click the **Notes** cell in the row of the message you want to add a note to,
    and type your note. Use one cell per message.
-3. Do not change anything else in the file, even if Excel shows dates and times
-   differently.
-4. Click **File → Save As** (**Save a Copy** in some versions). Keep the file's name
-   and folder, and choose **CSV UTF-8 (Comma delimited)** as the file type. Other
-   types can turn emojis and some letters into question marks.
-5. Click **Save**. If Excel asks whether to replace the file or keep using this
-   format, answer yes.
-6. If Excel asks again whether to save when you close it, click **Don't Save**:
-   your notes are already saved.
+3. Do not change, sort, delete or move anything else in the file, even if Excel shows
+   dates and times differently.
+4. Click **File → Save As** (**Save a Copy** in some versions). Keep the same folder,
+   and change the name to the file's name followed by `notes`, for example
+   `P040 notes` for `P040.csv`, or `P040 (1) notes` for `P040 (1).csv` (Excel adds
+   `.csv`). Choose **CSV UTF-8 (Comma delimited)** as the file type. Other types can
+   turn emojis and some letters into question marks.
+5. Click **Save**. If Excel asks whether to replace a file, click **Yes**
+   (**Replace** on a Mac) only if the name it shows ends in `notes` or `notes.csv`,
+   such as `P040 notes.csv`; otherwise click **No** (**Cancel** on a Mac) and change
+   the name as in step 4. If Excel asks whether to keep using this format, click
+   **Yes**.
+6. If Excel asks whether to save when you close it, click **Don't Save**. Your notes
+   are already in the notes file, and the downloaded file must stay as it is.
 
-If you open a file only to look at it, close Excel without saving.
+If you open a file only to look at it, close Excel without saving. To add more notes
+later, follow the same steps with your notes file, not the downloaded file, and keep
+its name in step 4.
 
 ## Submit The Files
 
 You can open each file before submitting it to see exactly what it contains. Submit
-the files using the method provided by the research team.
+the downloaded files, and the notes file for each one you added notes to, using the
+method provided by the research team.
 
 ## Troubleshooting
 
@@ -100,12 +110,18 @@ and export again.
 
 This can happen when a note starts like a date, a number or a formula, such as
 `10/10`, `+1` or `=)`. Type an apostrophe before the note, for example `'10/10`. The
-apostrophe is not saved in the file.
+apostrophe is not saved in the file. If you open your notes file again, Excel can
+change those notes again, so retype them with the apostrophe before saving.
 
 ### The file was saved as another type
 
-If Excel is still open, save again as **CSV UTF-8 (Comma delimited)** with the same
-name, and replace the file. Otherwise, tell the research team.
+If Excel is still open, save again as **CSV UTF-8 (Comma delimited)** with the notes
+name, such as `P040 notes`, and replace the notes file. Otherwise, tell the research
+team.
+
+### You saved over the downloaded file
+
+Tell the research team.
 
 ### Another error
 

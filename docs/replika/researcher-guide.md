@@ -68,23 +68,32 @@ Use UTC to distinguish repeated clock times when daylight saving time ends.
 `Notes`, the last column, is empty in every row, and a file with only the column
 names includes it. Exports made before version 0.5.0 end at `Reaction`. Tell
 participants whether to add notes and what about: the participant instructions show
-them how to type a note in a message's `Notes` cell and save the file from Excel as
-CSV UTF-8.
+them how to type a note in a message's `Notes` cell and save a copy from Excel as
+CSV UTF-8, named with ` notes` added, such as `P040 notes.csv`, while the downloaded
+file stays unchanged. If participants add notes, make sure the submission method
+accepts each notes file as well as its download.
 
-Excel saves each cell as it displays it, so a file saved from Excel can differ from
-the export in more than `Notes`:
+Excel saves each cell as it displays it, so a notes file can differ from the export
+in more than `Notes`:
 
 - `Timestamp_Local` and `Timestamp_Eastern` come back in the computer's date format,
-  often without seconds. Use `Timestamp_UTC`, which Excel does not read as a date and
-  leaves as written; local and Eastern times can be rebuilt from it and
-  `Local_Timezone`.
+  often without seconds.
 - A `Text` cell that Excel reads as a number, date or formula, such as `007`, `1/2`
   or a message starting with `=`, `+`, `-` or `@`, can change. An Excel cell holds at
   most 32,767 characters, so a longer message does not survive.
 
-Whether participants should also submit an export without notes, which keeps every
-cell as exported, is a team decision. Before the study, add a note to a test export
-in Excel, save it as CSV UTF-8 and read it with the team's analysis scripts.
+Take every column except `Notes` from the downloaded file, and take `Notes` from the
+notes file by row position. First check that the notes file read without errors or
+warnings, that both files have the same number of rows, and that `From` and
+`Timestamp_UTC`, which Excel is not expected to change, agree row by row. A decoding
+error or a warning while reading means the notes file was probably saved as another
+CSV type ([technical notes](../technical-notes.md#csv-format)) and part of it may be
+missing; do not match rows until it reads in full. If it reads cleanly but the rows
+do not agree, rows were most likely sorted, moved or deleted: match rows on
+`Timestamp_UTC` and `From` instead, and check by hand any pair that occurs more than
+once. A row of the notes file may end without its `Notes` cell; treat it as empty.
+Before the study, add a note to a test export in Excel, save it as a notes file and
+read both files with the team's analysis scripts.
 
 ## Troubleshooting
 

@@ -53,7 +53,7 @@ One row per message, newest first, in eight columns:
 
 The file opens correctly in Excel. In R, read it with `fileEncoding = "UTF-8-BOM"`; in Python, open it with `open(path, encoding="utf-8-sig", newline="")`. Dates with no messages give a file with only the column names.
 
-Participants who add notes in Excel save the file with **File → Save As**, choosing **CSV UTF-8 (Comma delimited)**; other CSV types can turn emojis and other characters into question marks. A file saved this way reads with the same R and Python settings, but Excel rewrites the local and Eastern timestamps, so use `Timestamp_UTC` in an edited file ([what Excel changes](docs/replika/researcher-guide.md#notes-column)).
+Participants who add notes in Excel save a copy with **File → Save As**, named with ` notes` added (such as `P040 notes.csv`) and saved as **CSV UTF-8 (Comma delimited)**; other CSV types can turn emojis and other characters into question marks. The downloaded file stays unchanged. A notes file reads with the same R and Python settings, but Excel can change the local and Eastern timestamps and some `Text` in it, so take only `Notes` from it ([how to combine the two](docs/replika/researcher-guide.md#notes-column)).
 
 ## Privacy
 
