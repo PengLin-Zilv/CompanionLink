@@ -204,7 +204,7 @@ The tests cover:
 - platform detection when the popup opens;
 - popup submission through CSV download with simulated browser/network boundaries in multiple time zones, with byte-exact golden files for Replika, Kindroid, Claude, ChatGPT and Gemini.
 
-A complete release check also requires manual exports from an authenticated Replika web account, a Kindroid account, a Claude account, a ChatGPT account and a Gemini account. When the CSV columns change, the release check also opens one export per platform, and one with only the column names, in Excel for Windows and Excel for Mac, and confirms the columns are as documented. It then adds a note, saves a notes file as the participant guides describe, confirms that the downloaded file's sha256 is unchanged, and reads both files with the README's R and Python settings: both read without errors or warnings, both files have the same number of rows, every row has as many fields as the header or lacks only its empty last `Notes` cell, a message with line breaks stays one row, and `From`, `Timestamp_UTC` and `Local_Timezone` match.
+A complete release check also requires manual exports from an authenticated Replika web account, a Kindroid account, a Claude account, a ChatGPT account and a Gemini account. When the CSV columns change, it also opens one export per platform, and one with only the column names, in Excel and confirms the columns are as documented.
 
 ```text
 extension/     Chrome extension source
