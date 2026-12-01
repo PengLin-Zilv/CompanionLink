@@ -23,7 +23,7 @@ Repeat after an extension update or a major Kindroid change.
 
 ## What The CSV Contains
 
-The seven columns, file name, encoding and time columns are the same as for Replika. Kindroid differs in two columns:
+The eight columns, file name, encoding, time columns and empty [`Notes` column](../replika/researcher-guide.md#notes-column) are the same as for Replika. Kindroid differs in two columns:
 
 | Column | Kindroid value |
 | --- | --- |

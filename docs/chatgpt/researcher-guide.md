@@ -21,7 +21,7 @@ Participants export each chat they want to share, one file per chat. Chrome name
 
 ## What The CSV Contains
 
-The seven columns, file name, encoding and time columns are the same as for Replika. ChatGPT differs in these columns:
+The eight columns, file name, encoding, time columns and empty [`Notes` column](../replika/researcher-guide.md#notes-column) are the same as for Replika. ChatGPT differs in these columns:
 
 | Column | ChatGPT value |
 | --- | --- |

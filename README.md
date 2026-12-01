@@ -38,7 +38,7 @@ Participants install CompanionLink in Google Chrome on a computer, from its [Chr
 
 ## What The File Contains
 
-One row per message, newest first, in seven columns:
+One row per message, newest first, in eight columns:
 
 | Column | Meaning |
 | --- | --- |
@@ -49,8 +49,11 @@ One row per message, newest first, in seven columns:
 | `From` | `Me` for the participant; `Rep`, `Kin`, `Claude`, `ChatGPT` or `Gemini` for the AI |
 | `Text` | The message as written, line breaks included |
 | `Reaction` | Replika's reaction, or `None`; `N/A` for the other apps (not available) |
+| `Notes` | Empty, for the participant's own notes on each message |
 
 The file opens correctly in Excel. In R, read it with `fileEncoding = "UTF-8-BOM"`; in Python, open it with `open(path, encoding="utf-8-sig", newline="")`. Dates with no messages give a file with only the column names.
+
+Participants who add notes in Excel save the file with **File → Save As**, choosing **CSV UTF-8 (Comma delimited)**; other CSV types can turn emojis and other characters into question marks. A file saved this way reads with the same R and Python settings, but Excel rewrites the local and Eastern timestamps, so use `Timestamp_UTC` in an edited file ([what Excel changes](docs/replika/researcher-guide.md#notes-column)).
 
 ## Privacy
 
