@@ -1,6 +1,6 @@
 const CSV_COLUMNS = [
   "Timestamp_Local", "Local_Timezone", "Timestamp_UTC", "Timestamp_Eastern",
-  "From", "Text", "Reaction"
+  "From", "Text", "Reaction", "Notes"
 ];
 
 const easternFormatter = createTimestampFormatter("America/New_York");
@@ -43,7 +43,8 @@ export function messagesToRows(historyEvent, timeZone = Intl.DateTimeFormat().re
 // A record is { instantMs, from, text, reaction }, with instantMs in integer
 // epoch milliseconds; other fields, such as a client's message id, are ignored.
 // Rows keep the records' order (each platform sends newest first). Every platform
-// goes through here, so the time columns follow one rule.
+// goes through here, so the time columns follow one rule and every row has an empty
+// Notes cell for the participant to fill in after export.
 export function recordsToRows(records, timeZone) {
   if (typeof timeZone !== "string") {
     throw new Error("Missing time zone.");
@@ -62,7 +63,8 @@ export function recordsToRows(records, timeZone) {
       Timestamp_Eastern: formatTimestamp(date, easternFormatter),
       From: from,
       Text: text,
-      Reaction: reaction
+      Reaction: reaction,
+      Notes: ""
     };
   });
 }

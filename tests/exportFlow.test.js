@@ -38,9 +38,9 @@ test("popup repeat-only page finishes with exactly the two original messages", (
 
 for (const [timeZone, utcTimes, firstRow] of [
   ["America/Los_Angeles", ["2026-09-07T23:59:00.000Z", "2026-09-07T12:00:00.000Z", "2026-09-07T07:00:00.000Z"],
-    "2026-09-07 16:59:00,America/Los_Angeles,2026-09-07T23:59:00.000Z,2026-09-07 19:59:00,Me,Example,None"],
+    "2026-09-07 16:59:00,America/Los_Angeles,2026-09-07T23:59:00.000Z,2026-09-07 19:59:00,Me,Example,None,"],
   ["Asia/Shanghai", ["2026-09-07T12:00:00.000Z", "2026-09-07T07:00:00.000Z", "2026-09-07T06:59:59.000Z"],
-    "2026-09-07 20:00:00,Asia/Shanghai,2026-09-07T12:00:00.000Z,2026-09-07 08:00:00,Me,Example,None"]
+    "2026-09-07 20:00:00,Asia/Shanghai,2026-09-07T12:00:00.000Z,2026-09-07 08:00:00,Me,Example,None,"]
 ]) {
   test(`popup exports local dates and CSV times in ${timeZone}, keeping the zone across batches`, () => {
     const child = spawnSync(process.execPath, ["tests/fixtures/popupExport.mjs"], {
@@ -53,7 +53,7 @@ for (const [timeZone, utcTimes, firstRow] of [
     assert.equal(result.progress, "3 messages exported");
     assert.equal(result.reveals, 0);
     const lines = result.csv.trimEnd().split("\r\n");
-    assert.equal(lines[0], "Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction");
+    assert.equal(lines[0], "Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction,Notes");
     assert.equal(lines[1], firstRow);
     assert.deepEqual(lines.slice(1).map((line) => line.split(",")[2]), utcTimes);
     assert.ok(lines.slice(1).every((line) => line.split(",")[1] === timeZone));
