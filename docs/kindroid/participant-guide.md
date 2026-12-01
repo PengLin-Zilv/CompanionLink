@@ -53,6 +53,28 @@ Both selected dates are included and use your computer's time zone automatically
 
 Your API key is used only to download your chat history from Kindroid. It is never saved. It is cleared when an export finishes or fails, so paste it again if the key box is empty.
 
+## Add Notes
+
+If the research team asks you to add notes, type them in the file's last column,
+**Notes** (column H). These steps use Microsoft Excel. If you do not have Excel, or
+it has no **CSV UTF-8** option when you save, ask the research team before saving.
+
+1. Open the downloaded file in Excel. If Excel asks whether to convert data, choose
+   **Don't Convert**.
+2. Click the **Notes** cell in the row of the message you want to add a note to,
+   and type your note. Use one cell per message.
+3. Do not change anything else in the file, even if Excel shows dates and times
+   differently.
+4. Click **File → Save As** (**Save a Copy** in some versions). Keep the same file
+   name and folder, and choose **CSV UTF-8 (Comma delimited)** as the file type.
+   Other types can turn emojis and some letters into question marks.
+5. Click **Save**. If Excel asks whether to replace the file or keep using this
+   format, answer yes.
+6. If Excel asks again whether to save when you close it, click **Don't Save**:
+   your notes are already saved.
+
+If you open the file only to look at it, close Excel without saving.
+
 ## Submit The File
 
 Submit the downloaded chat log file using the method provided by the research team.
@@ -78,6 +100,17 @@ Wait a minute, paste your API key again (it is cleared when an export fails), th
 ### The extension closed before the download
 
 Nothing was saved. Open the extension again, enter the same Participant ID and dates, paste your key and export again. If it then shows "Kindroid is limiting requests...", wait a minute and try again.
+
+### Excel changed your note or showed an error
+
+This can happen when a note starts like a date, a number or a formula, such as
+`10/10`, `+1` or `=)`. Type an apostrophe before the note, for example `'10/10`. The
+apostrophe is not saved in the file.
+
+### The file was saved as another type
+
+If Excel is still open, save again as **CSV UTF-8 (Comma delimited)** with the same
+name, and replace the file. Otherwise, tell the research team.
 
 ### Another error
 
