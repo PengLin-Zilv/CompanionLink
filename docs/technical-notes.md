@@ -41,7 +41,7 @@ UTC is the reference for matching messages to study prompts and calculating elap
 
 The detected time zone reflects the computer setting at export, not the participant's historical location. Travel or changed settings cannot be reconstructed from message timestamps alone.
 
-Replika: Replika messages use `Rep` and participant messages use `Me`; missing reactions use `None`; rows are ordered newest to oldest.
+Replika: Replika messages use `Rep` and participant messages use `Me`; missing reactions use `None`; voice messages from Replika give their text (observed in testing); rows are ordered newest to oldest.
 
 Kindroid uses the same columns and order: participant messages use `Me` and the Kin's use `Kin`; Reaction is `N/A`, because Kindroid's API returns no reactions (`None` would claim none was given). Rows whose Text starts with `<<ERROR>>` are Kindroid server-error replies stored in the chat history (observed, not documented), not the Kin's words.
 
@@ -52,6 +52,8 @@ ChatGPT uses the same columns and order: participant messages use `Me` and ChatG
 Gemini uses the same columns: the AI's messages use `Gemini`, and Reaction is `N/A`. A prompt and its reply are one turn with one time, so each turn gives two rows with the same timestamps, the reply above the prompt. Cards in a reply stay in Text as placeholder links.
 
 Every platform ends each row with `Notes`, empty in every row and present in a file with only the column names, for participants to fill in after export, one cell per message. It was added in 0.5.0 after the other columns, which keep their order: scripts that select columns by name still work, and scripts that expect seven columns need updating.
+
+On every platform, dates with no messages give a file with only the column names. That is a successful export, not a failure.
 
 A file saved from Excel as CSV UTF-8 (Comma delimited) is still UTF-8, so the README's R and Python settings read it; both accept a file with or without a byte order mark. Excel's other CSV types write the computer's legacy encoding instead: characters outside it, such as emojis, are lost, and accented letters are written in a form the README's settings cannot read: Python stops with a decoding error, and R may stop reading at the first line that contains one, with only a warning. Check that a notes file has as many rows as its download. Excel writes each cell as it displays it, which changes the local and Eastern timestamps and some text; the [Replika researcher guide](replika/researcher-guide.md#notes-column) lists what to expect. Excel also opens and saves CSV files with the computer's list separator: where that is a semicolon, as in much of continental Europe, the file does not split into columns when opened, and a file saved there uses semicolons.
 

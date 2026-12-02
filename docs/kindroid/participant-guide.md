@@ -1,134 +1,103 @@
-# Participant Instructions: Kindroid
+# Export Your Kindroid Chat
 
-> This guide covers Kindroid; see the [Replika](../replika/participant-guide.md), [Claude](../claude/participant-guide.md), [ChatGPT](../chatgpt/participant-guide.md) and [Gemini](../gemini/participant-guide.md) instructions for those apps.
+You will save your chat with your Kin, for the dates the research team gave you, as a
+file on your computer, then send that file to the team. You need a **computer with
+Google Chrome**; this does not work on a phone or tablet.
 
-Use these steps to export the Kindroid chat log requested by the research team.
+The research team gives you:
 
-## Before You Start
+| | |
+| --- | --- |
+| **Participant ID** | |
+| **From date** | |
+| **To date** | |
+| **How to send the file** | |
 
-Have these items ready:
+## 1. Add CompanionLink to Chrome (once)
 
-- Google Chrome on a computer;
-- your Kindroid login;
-- the Chrome Web Store link from the research team;
-- your assigned Participant ID;
-- your assigned From date and To date;
-- the study's file-submission instructions.
+1. In Chrome, open [CompanionLink in the Chrome Web Store](https://chromewebstore.google.com/detail/companionlink/eopfeddgggnpngombnnabadjoaadikkh).
+2. Click **Add to Chrome**, then **Add extension**.
 
-You will also need your **Kindroid API key**. In Kindroid, open **Profile →
-Preferences → API & Integrations → Open**, then click to reveal the key. It starts
-with `kn_`. Treat it like a password: do not send it to anyone, including the
-research team.
+   ![Add to Chrome button](../images/install-store.png)
 
-## Install The Extension
+3. Click the puzzle-piece icon at the top right of Chrome, then the pin next to
+   **CompanionLink**. Its orange heart icon now stays at the top right.
 
-1. Open the Chrome Web Store link provided by the research team.
-2. Click **Add to Chrome**.
-3. Click **Add extension** to confirm.
-4. Open Chrome's Extensions menu and select **CompanionLink**.
+   ![Chrome's extensions menu, puzzle-piece icon and pin circled](../images/install-pin.png)
 
-If CompanionLink is already installed, Chrome updates it automatically. If there is
-no API key box on your Kindroid chat, remove CompanionLink and install it again from
-the link.
+## 2. Copy your Kindroid API key
 
-## Export Your Chat Log
+CompanionLink needs this key to download your chat. Copy it first: the CompanionLink
+window closes when you click anywhere outside it.
 
-1. In Chrome, go to [kindroid.ai](https://kindroid.ai), sign in, and open the
-   one-to-one chat with the Kin the study is about (not a group chat).
-2. Open **CompanionLink**.
-3. Enter the Participant ID provided by the research team.
-4. Select the provided **From date** and **To date**.
-5. Paste your Kindroid API key.
-6. Click **Export Chat Log**.
-7. **Keep the extension window open until the file downloads.** Clicking anywhere
-   outside it, including another window, closes it and stops the export. A long date
-   range can take several minutes. "Waiting … s" means the export is pausing for
-   Kindroid's limit, which is normal.
-8. Wait until the extension displays `Downloaded P<Participant ID>.csv`, usually
-   followed by `(chat with <your Kin's name>)`. If it names a different Kin, delete
-   the downloaded file, open the right chat and export again.
-9. Confirm that the file is in Chrome's Downloads folder.
+1. Go to **kindroid.ai** and sign in.
+2. Click **Profile**, then **Preferences**.
+3. Scroll to **Advanced** and click **Open** next to **API & Integrations**.
 
-Both selected dates are included and use your computer's time zone automatically. Check that your computer's time zone is correct before exporting. If the To date is today, the export includes messages through the time you click **Export Chat Log**.
+   ![Kindroid Preferences: Profile, Preferences and the API Open button circled](../images/kindroid-api-key.png)
 
-Your API key is used only to download your chat history from Kindroid. It is never saved. It is cleared when an export finishes or fails, so paste it again if the key box is empty.
+4. Reveal your API key (it starts with `kn_`) and copy it.
 
-## Add Notes
+> **Your API key works like a password.** Do not send it to anyone, including the
+> research team.
 
-If the research team asks you to add notes, type them in the file's last column,
-**Notes** (column H). You save your notes in a copy, the notes file, so the
-downloaded file stays as it is. These steps use Microsoft Excel. If you do not have
-Excel, or it has no **CSV UTF-8** option when you save, ask the research team before
-saving.
+## 3. Export
 
-1. Open the file with Excel: right-click it and choose **Open With**, then
-   **Excel**. If all the text is in column A, close Excel without saving and tell
-   the research team. If Excel asks whether to convert data, choose
-   **Don't Convert**.
-2. Click the **Notes** cell in the row of the message you want to add a note to,
-   and type your note. Use one cell per message.
-3. Do not change, sort, delete or move anything else in the file, even if Excel
-   shows dates and times differently.
-4. Click **File → Save As** (**Save a Copy** in some versions). Keep the same
-   folder, and change the name to the file's name followed by `notes`, for example
-   `P040 notes` (Excel adds `.csv`). Choose **CSV UTF-8 (Comma delimited)** as the
-   file type. Other types can turn emojis and some letters into question marks.
-5. Click **Save**. If Excel asks whether to replace a file, click **Yes**
-   (**Replace** on a Mac) only if the name it shows ends in `notes` or `notes.csv`,
-   such as `P040 notes.csv`; otherwise click **No** (**Cancel** on a Mac) and change
-   the name as in step 4. If Excel asks whether to keep using this format, click
-   **Yes**.
-6. If Excel asks whether to save when you close it, click **Don't Save**. Your notes
-   are already in the notes file, and the downloaded file must stay as it is.
+1. Open your one-to-one chat with the Kin the study is about, not a group chat.
+2. Click the **CompanionLink** icon at the top right.
+3. Type your **Participant ID**, then choose the **From date** and **To date**.
+4. Click the **Kindroid API key** box and paste your key.
+5. Click **Export Chat Log**.
+6. Wait until the window says **Downloaded**. A long date range can take several
+   minutes. "Waiting ... s" is normal: CompanionLink is pausing for Kindroid's limit.
+7. If the window names a different Kin, delete the file, open the right chat and
+   export again.
 
-If you open the file only to look at it, close Excel without saving. To add more
-notes later, follow the same steps with your notes file, not the downloaded file,
-and keep its name in step 4.
+> **Do not click outside the small window until it says Downloaded.** Clicking
+> outside closes it and stops the export. If that happens, open CompanionLink, paste
+> your key and export again.
 
-## Submit The Files
+| Ready to export | Done: the file is saved |
+| --- | --- |
+| ![CompanionLink with an ID, dates and a key filled in](../images/popup-kindroid-ready.png) | ![CompanionLink showing Downloaded P040.csv (chat with Ava)](../images/popup-kindroid-done.png) |
 
-Submit the downloaded chat log file, and its notes file if you added notes, using
-the method provided by the research team.
+## 4. Send the file
 
-## Troubleshooting
+The file is in your **Downloads** folder, named after your ID, for example
+`P040.csv`. You can open it to see what it contains: one row per message.
+Please do not change it; if you are asked to save changes when you close it, choose
+**Don't Save**.
 
-### "Open Replika, a one-to-one Kindroid chat, a Claude chat, a ChatGPT chat or a Gemini chat in this tab..."
+**If the research team asks for notes,** open the file in Excel and type each
+note in the last column, **Notes**, in the row of the message it is about; change
+nothing else. Then click **File → Save As**, add **notes** to the end of the name,
+for example `P040 notes`, and choose **CSV UTF-8 (Comma delimited)** so emojis and
+other characters stay intact. If Excel asks to replace a file, do not replace it:
+check the name. The downloaded file stays as it was.
 
-Open the one-to-one chat with your Kin (not a group chat), then click the extension again.
+Send the file, and your notes file if you made one, the way the research team told
+you.
 
-### "Paste your Kindroid API key. It starts with kn_."
+## If something goes wrong
 
-Delete everything in the API key box, then copy the key again from Kindroid and paste it. Do not add spaces or other characters.
+| The window says | What to do |
+| --- | --- |
+| It asks you to open a one-to-one Kindroid chat, and the boxes are grey | Open the chat with your Kin, not a group chat, then click the CompanionLink icon again. |
+| "Paste your Kindroid API key. It starts with kn_." | Clear the key box, copy the key from Kindroid again and paste it. |
+| "Kindroid did not accept this API key..." | Copy your current key again. If you made a new key, only the new one works. |
+| "Kindroid is limiting requests..." | Wait a minute, paste your key again, then export. If it keeps happening, try tomorrow. |
+| "No messages found for this Kindroid chat..." or "Kindroid could not find this chat..." | Open the chat with your Kin again, then export again. |
+| "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
+| "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
+| The window closed before it said Downloaded | Nothing was saved. Open CompanionLink, paste your key and export again. |
+| Anything else | Paste your key again and try once more. If it happens again, send the exact message to the research team — but never your key. |
 
-### "Kindroid did not accept this API key..."
+## Good to know
 
-Copy the current key from Kindroid again. If you regenerated it, only the new key works.
-
-### "Kindroid is limiting requests..."
-
-Wait a minute, paste your API key again (it is cleared when an export fails), then click **Export Chat Log**. This can happen if you close the extension during an export and start again right away. If you use your key in another app, pause it while exporting. If it keeps happening, try again tomorrow.
-
-### The extension closed before the download
-
-Nothing was saved. Open the extension again, enter the same Participant ID and dates, paste your key and export again. If it then shows "Kindroid is limiting requests...", wait a minute and try again.
-
-### Excel changed your note or showed an error
-
-This can happen when a note starts like a date, a number or a formula, such as
-`10/10`, `+1` or `=)`. Type an apostrophe before the note, for example `'10/10`. The
-apostrophe is not saved in the file. If you open your notes file again, Excel can
-change those notes again, so retype them with the apostrophe before saving.
-
-### The file was saved as another type
-
-If Excel is still open, save again as **CSV UTF-8 (Comma delimited)** with the notes
-name, such as `P040 notes`, and replace the notes file. Otherwise, tell the research
-team.
-
-### You saved over the downloaded file
-
-Tell the research team.
-
-### Another error
-
-If the key box is empty, paste your key again, then try once more later. If the problem continues, send the exact error message to the research team.
+- CompanionLink only reads your chat: it changes nothing in your Kindroid account
+  and sends nothing to the research team. The file stays on your computer until you
+  send it.
+- Your API key is used only to download your chat. It is never saved and is cleared
+  after each export, so paste it again each time.
+- Both dates are included, in your computer's time zone. If the To date is today, the
+  file includes messages up to the moment you click **Export Chat Log**.
