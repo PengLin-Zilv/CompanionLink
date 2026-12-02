@@ -5,7 +5,8 @@ browser already holds, and downloads one CSV to their computer. Nothing reaches 
 until they send the file.
 
 Shared across every app: [dates](../technical-notes.md#dates), the
-[CSV format](../technical-notes.md#csv-format) and the time columns. This guide
+[CSV format](../technical-notes.md#csv-format), the time columns and
+[what happens when an export fails](../technical-notes.md#how-each-export-works-and-when-it-stops). This guide
 covers what is specific to Replika.
 
 ## Give each participant
@@ -78,9 +79,6 @@ match rows on `Timestamp_UTC` and `From` instead.
 
 | Message | What to do |
 | --- | --- |
-| It asks the participant to open Replika | The tab must be **my.replika.com**, not replika.com, and signed in. |
-| "Replika session was not captured." | Refresh the Replika tab, wait for the chat to load, reopen the extension. |
-| Participant ID or date error | The ID allows letters, numbers, `_` and `-`. The To date cannot be in the future or before the From date. |
-| A connection or Replika error | Retry once. If it repeats, record the exact message: Replika may have changed its website and the extension may need an update. |
-| No file downloads | Check Chrome's Downloads page and any download warning, then export again. |
-| The export was interrupted | Nothing partial is saved. Export again from the beginning. |
+| It asks the participant to open Replika | Open **my.replika.com**, not replika.com, sign in, then reopen the extension. |
+| "Replika session was not captured." | Refresh the Replika tab, wait for the chat to load, then reopen the extension. |
+| Any other error | Refresh the Replika page and try once more. If it repeats, record the exact message: Replika may have changed its website, and the extension may need an update. |

@@ -3,7 +3,8 @@
 CompanionLink reads the chat open in the participant's chatgpt.com tab, using the sign-in already in their browser, and downloads one CSV per chat to their computer. Nothing reaches you until they send the files.
 
 Shared across every app: [dates](../technical-notes.md#dates), the
-[CSV format](../technical-notes.md#csv-format) and the time columns. Give each
+[CSV format](../technical-notes.md#csv-format), the time columns and
+[what happens when an export fails](../technical-notes.md#how-each-export-works-and-when-it-stops). Give each
 participant the Chrome Web Store link, their Participant ID, the From and To dates,
 how to send the files, and the [participant instructions](participant-guide.md).
 
@@ -40,4 +41,4 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | "ChatGPT has not finished its last reply in this chat..." | Wait for the reply to finish, then export again. |
 | "ChatGPT could not find this chat..." | Open the chat from ChatGPT's sidebar. |
 | "ChatGPT is limiting requests..." | Wait a few minutes and export again. |
-| Any other error | Refresh the ChatGPT page and try once more. If it repeats, record the exact message: the extension may need an update. |
+| Any other error | Refresh the ChatGPT page and try once more. If it repeats, record the exact message: ChatGPT may have changed its website, and the extension may need an update. |

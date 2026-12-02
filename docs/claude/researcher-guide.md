@@ -3,7 +3,8 @@
 CompanionLink reads the chat open in the participant's claude.ai tab, using the sign-in already in their browser, and downloads one CSV per chat to their computer. Nothing reaches you until they send the files.
 
 Shared across every app: [dates](../technical-notes.md#dates), the
-[CSV format](../technical-notes.md#csv-format) and the time columns. Give each
+[CSV format](../technical-notes.md#csv-format), the time columns and
+[what happens when an export fails](../technical-notes.md#how-each-export-works-and-when-it-stops). Give each
 participant the Chrome Web Store link, their Participant ID, the From and To dates,
 how to send the files, and the [participant instructions](participant-guide.md).
 
@@ -44,7 +45,4 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | "Claude has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped with an error, click Retry in Claude, then export again. |
 | "Claude could not find this chat..." | Open the chat from Claude's sidebar. The participant may be signed in to a different account, or the chat was deleted. |
 | "Claude is limiting requests..." | Wait a few minutes and export again. |
-| "Could not read from Claude..." or "Could not read the Claude tab..." | Check the internet connection, refresh the Claude page and try again. |
-| "Claude returned an unexpected response", "an incomplete chat", "an invalid chat message" or "an error (HTTP ...)" | Retry once. If it repeats, record the exact message: Claude may have changed its website, and the extension may need an update. |
-| "0 messages exported" | Check the chat and the dates; dates with no messages give a file with only the column names. |
-| The extension closed before the download | Export again; nothing partial is saved. |
+| Any other error | Refresh the Claude page and try once more. If it repeats, record the exact message: Claude may have changed its website, and the extension may need an update. |

@@ -3,7 +3,8 @@
 CompanionLink calls Kindroid's official API with the API key the participant pastes, and downloads one CSV to their computer. Nothing reaches you until they send the file.
 
 Shared across every app: [dates](../technical-notes.md#dates), the
-[CSV format](../technical-notes.md#csv-format) and the time columns. Give each
+[CSV format](../technical-notes.md#csv-format), the time columns and
+[what happens when an export fails](../technical-notes.md#how-each-export-works-and-when-it-stops). Give each
 participant the Chrome Web Store link, their Participant ID, the From and To dates,
 how to send the files, and the [participant instructions](participant-guide.md).
 
@@ -51,9 +52,6 @@ Kindroid also allows 600 requests per account per day, shared with other apps th
 | It asks the participant to open a one-to-one Kindroid chat | Open the chat with the Kin, not a group chat, then reopen the extension. |
 | "Paste your Kindroid API key. It starts with kn_." | Clear the key box and paste the key again, without spaces. |
 | "Kindroid did not accept this API key..." | Copy the current key; a regenerated key replaces the old one. |
-| "No messages found for this Kindroid chat..." | Check that the right chat is open. |
+| "No messages found for this Kindroid chat..." or "Kindroid could not find this chat..." | Check that the right chat is open. |
 | "Kindroid is limiting requests..." | Wait a minute, paste the key again and export again. Common after closing the extension mid-export and restarting at once. |
-| "Could not reach Kindroid..." | Check the internet connection and try again. |
-| "Kindroid did not respond in time" or "Kindroid is not responding" | Retry later; record the message if it repeats. |
-| "0 messages exported" | Check the chat and the dates; dates with no messages give a file with only the column names. |
-| The extension closed before the download | Export again from the start, with the key pasted again; nothing partial is saved. |
+| Any other error | Paste the key again and try once more. If it repeats, record the exact message, never the key. |
