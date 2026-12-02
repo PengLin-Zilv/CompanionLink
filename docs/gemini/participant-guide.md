@@ -32,8 +32,7 @@ the research team asked you to share. If you are not sure whether a chat counts,
 the team first. **You never have to share a chat you do not want to.**
 
 1. Go to **gemini.google.com** and sign in.
-2. Open one of the chats you are sharing from the list on the left. Its address
-   contains `/app/`.
+2. Open one of the chats you are sharing from the list on the left.
 3. If Gemini is still replying, wait until it finishes.
 4. Click the **CompanionLink** icon at the top right.
 5. Type your **Participant ID**, then choose the **From date** and **To date**.
