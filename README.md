@@ -15,7 +15,7 @@ Chat apps' own exports, where they exist, rarely suit research: they may cover a
 | ChatGPT | The chat they are sharing on [chatgpt.com](https://chatgpt.com) (one chat per file) | Text messages, including voice transcripts |
 | Gemini | The chat they are sharing on [gemini.google.com](https://gemini.google.com) (one chat per file) | Text messages |
 
-Images, voice recordings, attachments and other app data, such as memories or profiles, are not exported; ChatGPT voice messages give their transcript. A message that was only an image keeps its row, with empty text.
+Images, voice recordings, attachments and other app data, such as memories or profiles, are not exported; ChatGPT voice messages give their transcript, and voice messages from Replika give their text. A message that was only an image keeps its row, with empty text.
 
 Claude support was added in version 0.3.0, and ChatGPT and Gemini support in 0.4.0.
 
