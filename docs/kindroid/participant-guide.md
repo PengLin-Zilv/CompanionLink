@@ -64,7 +64,7 @@ window closes when you click anywhere outside it.
 ## 4. Send the file
 
 The file is in your **Downloads** folder, named after your ID, for example
-`P040.csv`. You can open it to see exactly what it contains: one row per message.
+`P040.csv`. You can open it to see what it contains: one row per message.
 Please do not change it; if you are asked to save changes when you close it, choose
 **Don't Save**.
 
@@ -88,6 +88,7 @@ you.
 | "Kindroid is limiting requests..." | Wait a minute, paste your key again, then export. If it keeps happening, try tomorrow. |
 | "No messages found for this Kindroid chat..." or "Kindroid could not find this chat..." | Open the chat with your Kin again, then export again. |
 | "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
+| "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
 | The window closed before it said Downloaded | Nothing was saved. Open CompanionLink, paste your key and export again. |
 | Anything else | Paste your key again and try once more. If it happens again, send the exact message to the research team — but never your key. |
 

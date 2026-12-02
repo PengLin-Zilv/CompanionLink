@@ -38,7 +38,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | --- | --- |
 | It asks the participant to open a ChatGPT chat | Open the chat itself (address contains `/c/`), not the home page, a temporary chat or a shared link, then reopen the extension. |
 | "Sign in to ChatGPT in this tab, refresh the page, then try again." | Sign in to ChatGPT in the same tab and refresh. |
-| "ChatGPT has not finished its last reply in this chat..." | Wait for the reply to finish, then export again. |
+| "ChatGPT has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped with an error, click Try again on the reply, then export again. |
 | "ChatGPT could not find this chat..." | Open the chat from ChatGPT's sidebar. |
 | "ChatGPT is limiting requests..." | Wait a few minutes and export again. |
 | Any other error | Refresh the ChatGPT page and try once more. If it repeats, record the exact message: ChatGPT may have changed its website, and the extension may need an update. |

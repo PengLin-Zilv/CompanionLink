@@ -54,7 +54,7 @@ chat is saved as its own file.
 
 Your file is in your **Downloads** folder, for example `P040.csv`. If you exported
 more than one chat, there is one file per chat: `P040 (1).csv`, `P040 (2).csv`, and
-so on. You can open each one to see exactly what it contains: one row per message.
+so on. You can open each one to see what it contains: one row per message.
 Please do not change them; if you are asked to save changes when you close one,
 choose **Don't Save**.
 
@@ -77,6 +77,7 @@ tell the team how many chats you exported.
 | "Gemini has not finished its last reply in this chat..." | Wait until the reply is complete. If it stopped, regenerate it in Gemini. Then export again. |
 | "Gemini is limiting requests..." | Wait a few minutes, then export again. |
 | "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
+| "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
 | The window closed before it said Downloaded | Nothing was saved. Open CompanionLink and export the same chat again. |
 | Anything else | Refresh the Gemini page and try once more. If it happens again, send the exact message to the research team. |
 

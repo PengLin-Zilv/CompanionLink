@@ -48,7 +48,7 @@ The research team gives you:
 ## 3. Send the file
 
 The file is in your **Downloads** folder, named after your ID, for example
-`P040.csv`. You can open it to see exactly what it contains: one row per message.
+`P040.csv`. You can open it to see what it contains: one row per message.
 Please do not change it; if you are asked to save changes when you close it, choose
 **Don't Save**.
 

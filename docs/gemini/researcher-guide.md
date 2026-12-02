@@ -39,6 +39,6 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | --- | --- |
 | It asks the participant to open a Gemini chat | Open the chat itself from the list on the left, then reopen the extension. |
 | "Sign in to Gemini in this tab, refresh the page, then try again." | Sign in to Gemini in the same tab and refresh. |
-| "Gemini has not finished its last reply in this chat..." | Wait for the reply to finish, then export again. |
+| "Gemini has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped, regenerate it in Gemini, then export again. |
 | "Gemini is limiting requests..." | Wait a few minutes and export again. |
 | Any other error | Refresh the Gemini page and try once more. If it repeats, record the exact message: Gemini may have changed its website, and the extension may need an update. |
