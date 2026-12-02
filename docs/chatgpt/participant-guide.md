@@ -59,10 +59,11 @@ Please do not change them; if you are asked to save changes when you close one,
 choose **Don't Save**.
 
 **If the research team asks for notes,** open a file in Excel and type each
-note in the last column, **Notes**, in the row of the message it is about. Then
-click **File → Save As**, add **notes** to the end of the name, for example
-`P040 notes`, and choose **CSV UTF-8 (Comma delimited)** so emojis and other
-characters stay intact. The downloaded file stays as it was.
+note in the last column, **Notes**, in the row of the message it is about; change
+nothing else. Then click **File → Save As**, add **notes** to the end of the name,
+for example `P040 notes` or `P040 (1) notes`, and choose **CSV UTF-8 (Comma
+delimited)** so emojis and other characters stay intact. If Excel asks to replace
+a file, do not replace it: check the name. The downloaded file stays as it was.
 
 Send all the files, and any notes files, the way the research team told you, and
 tell the team how many chats you exported.

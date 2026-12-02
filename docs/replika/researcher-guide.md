@@ -62,10 +62,11 @@ Excel saves each cell as it displays it, so a notes file can differ from the exp
 in more than `Notes`: `Timestamp_Local` and `Timestamp_Eastern` come back in the
 computer's date format, often without seconds, and a `Text` cell that looks like a
 number, date or formula, such as `007`, `1/2` or a message starting with `=`, can
-change. So take every column except `Notes` from the downloaded file, and `Notes`
+change, and so can a note, such as `10/10`. So take every column except `Notes` from the downloaded file, and `Notes`
 from the notes file row by row, after checking that both files have the same number
 of rows and the same `From` in each row. If they do not, rows were moved or deleted:
-match rows on `Timestamp_UTC` and `From` instead.
+match rows on `Timestamp_UTC` and `From` instead. Before the study, try this once
+with a test export and your analysis scripts.
 
 ## Confirm an export worked
 
