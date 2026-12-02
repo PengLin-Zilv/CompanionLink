@@ -50,7 +50,16 @@ The research team gives you:
 The file is in your **Downloads** folder, named after your ID, for example
 `P040.csv`. You can open it to see exactly what it contains: one row per message.
 Please do not change it; if you are asked to save changes when you close it, choose
-**Don't Save**. Then send it the way the research team told you.
+**Don't Save**.
+
+**If the research team asks for notes,** open the file in Excel and type each
+note in the last column, **Notes**, in the row of the message it is about. Then
+click **File → Save As**, add **notes** to the end of the name, for example
+`P040 notes`, and choose **CSV UTF-8 (Comma delimited)** so emojis and other
+characters stay intact. The downloaded file stays as it was.
+
+Send the file, and your notes file if you made one, the way the research team told
+you.
 
 ## If something goes wrong
 

@@ -26,6 +26,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | `From` | `Me` for the participant, `ChatGPT` for ChatGPT |
 | `Text` | The message as written; voice messages give their transcript |
 | `Reaction` | `N/A` for every row |
+| `Notes` | Empty; the participant's notes, if you ask for them ([Notes column](../replika/researcher-guide.md#notes-column)) |
 
 - **Text only.** Images, files, canvas, tool use and reasoning are not exported. A message with only an attachment has empty `Text`.
 - **Only the version on screen.** Edited messages and regenerated replies keep only the version the chat shows.

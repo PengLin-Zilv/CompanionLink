@@ -41,11 +41,29 @@ One row per message, newest first.
 | `From` | `Me` for the participant, `Rep` for Replika |
 | `Text` | The message as written, line breaks included |
 | `Reaction` | The participant's reaction, or `None` when they gave none |
+| `Notes` | Empty; the participant's notes, if you ask for them ([Notes column](#notes-column)) |
 
 - **One file per participant.** Replika has a single chat, so one export covers the
   whole date range.
 - **Text only.** Images, voice messages and other app data are not exported. A
   message that was only an image keeps its row with empty `Text`.
+
+## Notes column
+
+`Notes`, the last column, is empty in every export (exports before 0.5.0 end at
+`Reaction`). If you want participants' notes, tell them what to note about. The
+participant instructions show them how to type notes in Excel and save a copy as
+CSV UTF-8, named like `P040 notes.csv`, so they send two files: make sure your
+submission method accepts both.
+
+Excel saves each cell as it displays it, so a notes file can differ from the export
+in more than `Notes`: `Timestamp_Local` and `Timestamp_Eastern` come back in the
+computer's date format, often without seconds, and a `Text` cell that looks like a
+number, date or formula, such as `007`, `1/2` or a message starting with `=`, can
+change. So take every column except `Notes` from the downloaded file, and `Notes`
+from the notes file row by row, after checking that both files have the same number
+of rows and the same `From` in each row. If they do not, rows were moved or deleted:
+match rows on `Timestamp_UTC` and `From` instead.
 
 ## Confirm an export worked
 

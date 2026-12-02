@@ -26,6 +26,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | `From` | `Me` for the participant, `Claude` for Claude |
 | `Text` | The text of the message, line breaks included |
 | `Reaction` | `N/A` for every row: Claude's thumbs up/down ratings are not exported |
+| `Notes` | Empty; the participant's notes, if you ask for them ([Notes column](../replika/researcher-guide.md#notes-column)) |
 
 - **Text only.** Files and images the participant attached, artifacts, web searches and other tool use, citation links, and Claude's thinking are not exported. A message with only an attachment has empty `Text`.
 - **Edited messages and regenerated replies.** Claude keeps the older versions, but the file has only the version the chat currently shows.

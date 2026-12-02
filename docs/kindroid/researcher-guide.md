@@ -30,6 +30,7 @@ One row per message, newest first.
 | --- | --- |
 | `From` | `Me` for the participant, `Kin` for the Kin |
 | `Reaction` | `N/A` for every row: Kindroid's API does not return reactions. (`None` would claim no reaction was given.) |
+| `Notes` | Empty; the participant's notes, if you ask for them ([Notes column](../replika/researcher-guide.md#notes-column)) |
 
 As for Replika, `Text` is the message as written, line breaks included, and empty for an image-only message.
 

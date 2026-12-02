@@ -26,6 +26,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | `From` | `Me` for the participant, `Gemini` for Gemini |
 | `Text` | The message as written |
 | `Reaction` | `N/A` for every row |
+| `Notes` | Empty; the participant's notes, if you ask for them ([Notes column](../replika/researcher-guide.md#notes-column)) |
 
 - **A prompt and its reply share one time.** Both rows have the same timestamps, with the reply directly above its prompt.
 - **Text only.** Uploaded files and images are not exported. Cards in a reply (products, maps, images and similar) appear as placeholder links.
