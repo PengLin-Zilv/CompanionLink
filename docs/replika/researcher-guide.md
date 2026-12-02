@@ -45,8 +45,9 @@ One row per message, newest first.
 
 - **One file per participant.** Replika has a single chat, so one export covers the
   whole date range.
-- **Text only.** Images, voice messages and other app data are not exported. A
-  message that was only an image keeps its row with empty `Text`.
+- **Text only.** Images and other app data are not exported. A message that was
+  only an image keeps its row with empty `Text`. Replika's voice messages appear as
+  their text (observed in testing).
 
 ## Notes column
 

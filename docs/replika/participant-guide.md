@@ -77,7 +77,7 @@ you.
 - CompanionLink only reads your messages: it changes nothing in your Replika
   account, never sees your password, and sends nothing to the research team. The
   file stays on your computer until you send it.
-- Images and voice messages are not exported; such a message keeps its row with the
-  text column empty.
+- Images are not exported; a message that is only an image keeps its row with the
+  text column empty. Replika's voice messages appear as their text.
 - Both dates are included, in your computer's time zone. If the To date is today, the
   file includes messages up to the moment you click **Export Chat Log**.
