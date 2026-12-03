@@ -5,22 +5,22 @@ CompanionLink is a Chrome extension for collecting conversation data, with parti
 
 ## Statement Of Need
 
-CompanionLink is for researchers who study how people use the AI companions Replika and Kindroid, or the general-purpose assistants Claude, ChatGPT and Gemini. Such studies often need participants' actual conversations, not only self-reports, collected the same way from every participant and app. CompanionLink gives every participant the same steps and every study the same columns, limited to the study's dates, with each message's time in the participant's time zone and in UTC. Each app has its own connector, while the output format, date handling and privacy model are shared.
+CompanionLink is for researchers who study how people use the AI companions Replika and Kindroid, or the general-purpose assistants Claude, ChatGPT and Gemini. Such studies often need participants' actual conversations, not only self-reports, collected the same way from every participant and app. CompanionLink gives every participant the same steps and every study the same columns, with each message's time in the participant's time zone and in UTC. Each app has its own connector, while the output format, date handling and privacy model are shared.
 
 Other ways to collect these chats:
 
-- **The apps' own exports.** [ChatGPT](https://help.openai.com/en/articles/7260999) and [Claude](https://support.claude.com/en/articles/9450526) send a link to download the account's data once it is ready, and Gemini chats come through [Google Takeout](https://support.google.com/gemini/answer/16920332). Each holds every chat in the account, in that app's own format.
-- **Data donation tools.** [Port](https://doi.org/10.21105/joss.05596) and the [Data Donation Module](https://uzh.github.io/ddm/latest/) start from a file the participant already has, such as an app's own export. They extract what the study needs in the participant's browser, show it to the participant and send it to the study only after the participant agrees. CompanionLink reads the chat directly, without the app's own export, and leaves reviewing and sharing the file to the study's own procedure.
-- **Browser exporters.** [ChatGPT Exporter](https://github.com/pionxzh/chatgpt-exporter) for ChatGPT and [KinLog](https://github.com/JWHorner/KinLog) for Kindroid save one app's chats in formats such as HTML or JSON; KinLog saves only chats it saw while running, not earlier history. CompanionLink is made for studies: it exports only the study's dates, names each file by Participant ID and writes the same columns for every app.
+- **The apps' own exports, where they exist.** On personal plans, [ChatGPT](https://help.openai.com/en/articles/7260999) and [Claude](https://support.claude.com/en/articles/9450526) send a link to download the account's data once it is ready; [Kindroid](https://kindroid.ai/v2/docs/faqs/#how-do-i-export-my-data) does the same at most once every 30 days, and Gemini chats come through [Google Takeout](https://support.google.com/gemini/answer/16920332). Each holds every saved chat in the account, in that app's or Google's own format. These exports are each app's supported route, whereas CompanionLink reads most apps through their websites, which can change ([Limits To Plan For](#limits-to-plan-for)).
+- **Other data donation tools.** [Port](https://doi.org/10.21105/joss.05596) (now developed as [Feldspar](https://github.com/eyra/feldspar)) and the [Data Donation Module](https://uzh.github.io/ddm/latest/) start from a file the participant already has, such as an app's own export. They extract what the study needs in the participant's browser, show it to the participant and send it to the study only after the participant agrees. CompanionLink reads the chat directly, without the app's own export, and leaves reviewing and sharing the file to the study's own procedure.
+- **Browser exporters.** [ChatGPT Exporter](https://github.com/pionxzh/chatgpt-exporter) for ChatGPT and [KinLog](https://github.com/JWHorner/KinLog) for Kindroid (last updated in April 2024) save one app's chats in formats such as HTML or JSON; KinLog saves only chats it saw while running, not earlier history. CompanionLink is made for studies: it exports only the study's dates, names each file by Participant ID and writes the same columns for every app.
 
 ## Sample Output
 
-A made-up Replika export, `P040.csv`, as plain text. [What The File Contains](#what-the-file-contains) explains each column.
+A made-up Replika export, `P040.csv`, newest message first, without the byte order mark the file starts with. [What The File Contains](#what-the-file-contains) explains each column.
 
 ```csv
 Timestamp_Local,Local_Timezone,Timestamp_UTC,Timestamp_Eastern,From,Text,Reaction,Notes
 2026-04-21 10:05:30,America/Los_Angeles,2026-04-21T17:05:30.861Z,2026-04-21 13:05:30,Me,"Yes, Friday works.",None,
-2026-04-21 10:04:44,America/Los_Angeles,2026-04-21T17:04:44.107Z,2026-04-21 13:04:44,Rep,Should I check in on Friday to see how it went?,None,
+2026-04-21 10:04:44,America/Los_Angeles,2026-04-21T17:04:44.107Z,2026-04-21 13:04:44,Rep,Should I check in Friday?,None,
 2026-04-21 10:04:41,America/Los_Angeles,2026-04-21T17:04:41.392Z,2026-04-21 13:04:41,Me,"Busy. I made a plan:
 - Walk after lunch
 - Read before bed",None,

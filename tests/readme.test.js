@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { buildCsv, messagesToRows } from "../extension/csvWriter.js";
+import { buildCsv, messagesToRows, normalizeParticipantFilename } from "../extension/csvWriter.js";
 
-// GitHub's "Cite this repository" reads CITATION.cff, so a title or abstract that no
-// longer matches the README is what researchers cite. The README is the source:
-// CITATION.cff repeats its title and its first paragraph. The name before the colon
-// is the manifest's, which Chrome and the Chrome Web Store show.
+// GitHub's "Cite this repository" builds its APA and BibTeX from CITATION.cff's title,
+// so a title that no longer matches the README's is what researchers cite. The README
+// is the source: CITATION.cff repeats its title, and its first paragraph as the
+// abstract. The name before the colon is the manifest's, which Chrome and the Chrome
+// Web Store show.
 test("CITATION.cff repeats the README's title and first paragraph", async () => {
   const readme = await readText("README.md");
   const citation = await readText("CITATION.cff");
@@ -16,29 +17,37 @@ test("CITATION.cff repeats the README's title and first paragraph", async () => 
   const title = readme.match(/^# (.+)$/m)?.[1];
   assert.ok(title?.startsWith(`${manifest.name}: `), "the README's title must start with the manifest's name and a colon");
   // Unquoted, the colon makes the title invalid YAML, and Cite this repository breaks.
-  const citedTitles = [...citation.matchAll(/^title: "([^"\\]+)"$/gm)].map((match) => match[1]);
-  assert.deepEqual(citedTitles, [title], "CITATION.cff must have one double-quoted title line matching the README's title");
+  const citedTitles = [...citation.matchAll(/^title:[ \t]*(["'])(.+?)\1[ \t]*(?:#.*)?$/gm)].map((match) => match[2]);
+  assert.deepEqual(citedTitles, [title], "CITATION.cff must have one quoted title line matching the README's title");
+  assert.doesNotMatch(
+    citation,
+    /^preferred-citation:/m,
+    "Cite this repository would cite preferred-citation's title instead of the README's"
+  );
 
   // The first paragraph is the first block after the title and badge.
   const paragraph = readme.split(/\n[ \t]*\n/).find((block) => !/^(#|\[!\[)/.test(block))
     ?.replace(/\s+/g, " ").trim();
   assert.ok(paragraph, "README.md needs a first paragraph after its title");
-  // A ">-" block joins its lines with spaces.
-  const abstract = citation.match(/^abstract: >-\n((?: {2}\S.*\n)+)/m)?.[1].replace(/\s+/g, " ").trim();
-  assert.equal(abstract, paragraph, "CITATION.cff's abstract, a >- block, must repeat the README's first paragraph as plain text");
+  // A folded (">" or ">-") block joins its lines with spaces.
+  const abstract = citation.match(/^abstract: >-?\n((?: {2,}\S.*\n)+)/m)?.[1].replace(/\s+/g, " ").trim();
+  assert.equal(abstract, paragraph, "CITATION.cff's abstract, a folded block, must repeat the README's first paragraph word for word");
 });
 
 // The README's Sample Output must be exactly what a Replika export writes. The test
-// rebuilds the Replika history from the sample's UTC times, senders, texts and
-// reactions, runs it through messagesToRows and buildCsv, the code a Replika export
-// uses, and compares the result with the sample. A wrong time, quote, column, label or
-// order fails, and so does the sample after any change to the CSV format. Only the
-// byte order mark and the CRLF line endings, which a code block cannot show, are set aside.
+// rebuilds the Replika history from the sample's UTC times, senders and texts, runs
+// it through messagesToRows and buildCsv, the code a Replika export uses, and
+// compares the result with the sample. A wrong time, quote, column, label or order
+// fails, and so does a file name the extension would not write. Only the byte order
+// mark and the CRLF line endings, which a code block cannot show, are set aside.
 test("the README's sample output is exactly what a Replika export writes", async () => {
   const readme = await readText("README.md");
   const section = readme.split(/^## /m).find((part) => part.startsWith("Sample Output\n"));
   const sample = section?.match(/^```csv\n([\s\S]*?)^```$/m)?.[1];
   assert.ok(sample, "README.md needs a csv code block under ## Sample Output");
+  const filename = section.match(/`([^`]+\.csv)`/)?.[1];
+  assert.ok(filename, "the sample's caption names its file");
+  assert.equal(normalizeParticipantFilename(filename), filename, "the sample's file name must be one the extension writes");
 
   const [header, ...cells] = parseCsv(sample);
   const rows = cells.map((row) => Object.fromEntries(header.map((column, index) => [column, row[index]])));
