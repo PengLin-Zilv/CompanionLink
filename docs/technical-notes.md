@@ -203,6 +203,7 @@ The tests cover:
 - ChatGPT and Gemini chat-page matching, paging, validation and error messages;
 - study-window filtering;
 - extension files, permissions, and participant-facing copy;
+- `CITATION.cff`'s title, abstract and version, which repeat the README's and the manifest's;
 - platform detection when the popup opens;
 - popup submission through CSV download with simulated browser/network boundaries in multiple time zones, with byte-exact golden files for Replika, Kindroid, Claude, ChatGPT and Gemini.
 

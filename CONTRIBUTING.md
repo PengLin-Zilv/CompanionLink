@@ -38,6 +38,7 @@ There are no dependencies to install. Run `npm test`; [Development](docs/technic
 - `npm test` passes. It also runs on every pull request.
 - A change in behavior comes with new or updated tests.
 - The manifest's permissions are pinned by tests. Open an issue to discuss a change to them first.
+- `CITATION.cff` repeats the README's title and first paragraph as `title` and `abstract`, and GitHub's **Cite this repository** reads it. Change them together; a test checks.
 - A change to the CSV format (its columns, their order or values, or the file name) is a breaking change. It needs a new version, updated golden files in `tests/`, and updated docs: the README, the [CSV format](docs/technical-notes.md#csv-format) and the guides. See [Versioning And Releases](docs/technical-notes.md#versioning-and-releases).
 
 ## License
