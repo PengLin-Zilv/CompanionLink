@@ -204,6 +204,7 @@ The tests cover:
 - study-window filtering;
 - extension files, permissions, and participant-facing copy;
 - `CITATION.cff`'s title, abstract and version, which repeat the README's and the manifest's;
+- the README's sample output, which must be what a Replika export writes for its messages;
 - platform detection when the popup opens;
 - popup submission through CSV download with simulated browser/network boundaries in multiple time zones, with byte-exact golden files for Replika, Kindroid, Claude, ChatGPT and Gemini.
 
