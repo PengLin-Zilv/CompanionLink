@@ -220,7 +220,7 @@ docs/gemini/   Gemini guides
 
 ## Versioning And Releases
 
-`extension/manifest.json` holds the version Chrome and the Chrome Web Store read; `package.json` mirrors it. Change both together — a test asserts they match.
+`extension/manifest.json` holds the version Chrome and the Chrome Web Store read; `package.json` and `CITATION.cff` mirror it. Change all three together, and set `date-released` in `CITATION.cff` to the upload date — tests assert the versions match.
 
 Chrome accepts one to four dot-separated integers between 0 and 65535, without leading zeros. Semantic-versioning pre-release suffixes such as `0.2.0-rc1` are invalid in a manifest; use the optional `version_name` field for a display label instead.
 

@@ -54,6 +54,19 @@ test("manifest and package versions match and are valid for Chrome", async () =>
   }
 });
 
+// GitHub's "Cite this repository" reads CITATION.cff, so a stale version there is cited.
+test("CITATION.cff cites the same version as the manifest", async () => {
+  const manifest = JSON.parse(await readFile("extension/manifest.json", "utf8"));
+  const citation = await readFile("CITATION.cff", "utf8");
+
+  const versions = [...citation.matchAll(/^version:[ \t]*(["']?)([^"'\s#]+)\1[ \t]*(?:#.*)?$/gm)].map((match) => match[2]);
+  assert.deepEqual(
+    versions,
+    [manifest.version],
+    "CITATION.cff must have one top-level version line matching extension/manifest.json"
+  );
+});
+
 test("session bridge accepts HTTPS pages on the exact Replika chat host", () => {
   for (const url of [
     "https://my.replika.com/",

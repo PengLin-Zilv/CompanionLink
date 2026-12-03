@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: >-
+  If you use CompanionLink in research, please cite it as below. Cite the
+  version your participants used: the CSV format differs between versions.
+type: software
+title: CompanionLink
+abstract: >-
+  CompanionLink is a Chrome extension for collecting conversation data, with
+  participants' consent, in studies of human–AI interaction. Participants use
+  it to export their own chat history with a conversational AI app, for the
+  dates a study sets, into one consistent CSV format. The export runs entirely
+  in the participant's browser: nothing is sent to the researchers or to any
+  server.
+authors:
+  - family-names: Lin
+    given-names: Peng
+version: 0.5.0
+date-released: 2026-12-02
+license: GPL-3.0-only
+repository-code: https://github.com/PengLin-Zilv/CompanionLink
+keywords:
+  - human-AI interaction
+  - conversational AI
+  - chat history
+  - research data collection
+  - Chrome extension
+  - data donation
