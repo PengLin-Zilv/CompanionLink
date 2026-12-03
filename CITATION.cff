@@ -15,6 +15,7 @@ authors:
   - family-names: Lin
     given-names: Peng
 version: 0.5.0
+date-released: 2026-12-02
 license: GPL-3.0-only
 repository-code: https://github.com/PengLin-Zilv/CompanionLink
 keywords:
@@ -23,3 +24,4 @@ keywords:
   - chat history
   - research data collection
   - Chrome extension
+  - data donation

@@ -88,15 +88,15 @@ How each export works and when it stops, browser permissions, the exact CSV form
 
 If you use CompanionLink in research, please cite it. On the repository's GitHub page, **Cite this repository** gives the citation in APA and BibTeX, from [CITATION.cff](CITATION.cff).
 
-Cite the version your participants used, since the CSV columns differ between versions ([version table](docs/technical-notes.md#versioning-and-releases)); the citation names the latest version. Chrome shows the installed version under CompanionLink's **Details** in `chrome://extensions`.
+Cite the version your participants used, and change the version in the citation if it is not the latest. Chrome updates the extension automatically, so note the version when you collect data: it is listed under CompanionLink's **Details** in `chrome://extensions`. The [version table](docs/technical-notes.md#versioning-and-releases) shows how the CSV differs between versions.
 
 ## Contributing
 
-Bug reports, fixes and documentation changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what to include in a report, how to run the tests and what a pull request needs. Never post real chat messages, exported files or API keys in an issue or pull request.
+Bug reports, fixes and documentation changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what to include in a report, how to run the tests and what a pull request needs. Keep participants' data, such as chats, exported files, Participant IDs and sign-in values, out of issues and pull requests.
 
 ## Disclaimer
 
-CompanionLink is an independent project. It is not affiliated with, endorsed by or sponsored by the makers of Replika, Kindroid, Claude (Anthropic), ChatGPT (OpenAI) or Gemini (Google). These names are used only to identify the apps CompanionLink works with, and the trademarks belong to their owners.
+CompanionLink is an independent project. It is not affiliated with, endorsed by or sponsored by the makers of Replika, Kindroid, Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google) or any other app it works with. These names are used only to identify the apps CompanionLink works with, and the trademarks belong to their owners.
 
 ## License
 
