@@ -84,6 +84,20 @@ See the full [privacy policy](https://penglin-zilv.github.io/companion-chat-log-
 
 How each export works and when it stops, browser permissions, the exact CSV format, development and releases: [docs/technical-notes.md](docs/technical-notes.md).
 
+## Citation
+
+If you use CompanionLink in research, please cite it. On the repository's GitHub page, **Cite this repository** gives the citation in APA and BibTeX, from [CITATION.cff](CITATION.cff).
+
+Cite the version your participants used, since the CSV columns differ between versions ([version table](docs/technical-notes.md#versioning-and-releases)); the citation names the latest version. Chrome shows the installed version under CompanionLink's **Details** in `chrome://extensions`.
+
+## Contributing
+
+Bug reports, fixes and documentation changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what to include in a report, how to run the tests and what a pull request needs. Never post real chat messages, exported files or API keys in an issue or pull request.
+
+## Disclaimer
+
+CompanionLink is an independent project. It is not affiliated with, endorsed by or sponsored by the makers of Replika, Kindroid, Claude (Anthropic), ChatGPT (OpenAI) or Gemini (Google). These names are used only to identify the apps CompanionLink works with, and the trademarks belong to their owners.
+
 ## License
 
 Copyright (C) 2026 Peng Lin
