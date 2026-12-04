@@ -70,9 +70,11 @@ tell the team how many chats you exported.
 
 ## If something goes wrong
 
-Every message ends with a code in square brackets, such as `[GPT-SESSION]`. If a
-message comes back after you have done what it says, send it to the research team,
-code included.
+Every error message ends with a code in square brackets, such as `[GPT-SESSION]`.
+Before you click anywhere else, copy the message (select it, then press Ctrl+C, or
+Cmd+C on a Mac) or write down the code: the window forgets the message when it
+closes. If a message comes back after you have done what it says, send it to the
+research team, code included.
 
 | The window says | What to do |
 | --- | --- |

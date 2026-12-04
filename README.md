@@ -65,7 +65,7 @@ See the full [privacy policy](https://penglin-zilv.github.io/companion-chat-log-
 
 ## Limits To Plan For
 
-- **Website changes.** Replika, Claude, ChatGPT and Gemini are read through each app's own website, not an official API, so a website change can stop exports until the extension is updated. The extension then shows an error and saves nothing, never a partial file. Kindroid uses its official API. Every error ends with a code, such as `[GEM-TOKEN]`, that names the check that failed; [Error Codes](docs/technical-notes.md#error-codes) gives each one's likely cause, so a participant's message shows whether they need to do something or the extension needs an update.
+- **Website changes.** Replika, Claude, ChatGPT and Gemini are read through each app's own website, not an official API, so a website change can stop exports until the extension is updated. The extension then shows an error and saves nothing, never a partial file. Kindroid uses its official API. Every error ends with a code, such as `[GEM-TOKEN]`, that names the check that failed; versions up to 0.5.0 show the message without one. [Error Codes](docs/technical-notes.md#error-codes) gives each one's likely cause, which helps tell whether a participant needs to do something or the extension needs an update.
 - **Export time.** Kindroid limits how fast data can be requested, so long histories pause and can take several minutes. Long ChatGPT and Gemini chats can also take a minute or more. Participants keep the extension window open until the file downloads.
 - **One chat per file for Claude, ChatGPT and Gemini.** Participants choose which chats to share.
 - **Terms and ethics.** Review each app's terms and your ethics board's requirements before using CompanionLink in a study.

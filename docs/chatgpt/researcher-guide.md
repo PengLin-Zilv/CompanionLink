@@ -34,7 +34,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 
 ## Troubleshooting
 
-Every message ends with a code, such as `[GPT-SESSION]`. [ChatGPT Codes](../technical-notes.md#chatgpt-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to ChatGPT's website.
+Every message ends with a code, such as `[GPT-SESSION]`; versions up to 0.5.0 show the message without one. [ChatGPT Codes](../technical-notes.md#chatgpt-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to ChatGPT's website.
 
 | Message | What to do |
 | --- | --- |
