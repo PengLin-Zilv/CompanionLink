@@ -78,7 +78,7 @@ with a test export and your analysis scripts.
 
 ## Troubleshooting
 
-Every message ends with a code, such as `[REP-INIT]`; versions up to 0.5.0 show the message without one. [Replika Codes](../technical-notes.md#replika-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Replika's website.
+Every error message ends with a code, such as `[REP-INIT]`; versions up to 0.5.0 show the message without one. [Replika Codes](../technical-notes.md#replika-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Replika's website.
 
 | Message | What to do |
 | --- | --- |

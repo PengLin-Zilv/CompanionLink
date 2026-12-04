@@ -197,6 +197,10 @@ function showError(message) {
   progressText.textContent = "";
   statusText.dataset.tone = "error";
   const at = message.lastIndexOf(" [");
+  if (at < 0) {
+    statusText.textContent = message;
+    return;
+  }
   const code = document.createElement("span");
   code.className = "code";
   code.textContent = message.slice(at + 1);

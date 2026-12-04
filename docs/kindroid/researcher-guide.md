@@ -47,7 +47,7 @@ Kindroid also allows 600 requests per account per day, shared with other apps th
 
 ## Troubleshooting
 
-Every message ends with a code, such as `[KIN-401]`; versions up to 0.5.0 show the message without one. [Kindroid Codes](../technical-notes.md#kindroid-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Kindroid's API.
+Every error message ends with a code, such as `[KIN-401]`; versions up to 0.5.0 show the message without one. [Kindroid Codes](../technical-notes.md#kindroid-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Kindroid's API.
 
 | Message | What to do |
 | --- | --- |
