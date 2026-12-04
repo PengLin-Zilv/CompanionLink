@@ -78,8 +78,10 @@ with a test export and your analysis scripts.
 
 ## Troubleshooting
 
+Every error message ends with a code, such as `[REP-INIT]`; versions up to 0.5.0 show the message without one. [Replika Codes](../technical-notes.md#replika-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Replika's website.
+
 | Message | What to do |
 | --- | --- |
 | It asks the participant to open Replika | Open **my.replika.com**, not replika.com, sign in, then reopen the extension. |
 | "Replika session was not captured." | Refresh the Replika tab, wait for the chat to load, then reopen the extension. |
-| Any other error | Refresh the Replika page and try once more. If it repeats, record the exact message: Replika may have changed its website, and the extension may need an update. |
+| Any other error | Refresh the Replika page and try once more. If it repeats, record the message with its code and look the code up in [Replika Codes](../technical-notes.md#replika-codes). A cause of Site means Replika may have changed its website, and the extension may need an update. |

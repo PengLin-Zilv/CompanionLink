@@ -70,6 +70,12 @@ tell the team how many chats you exported.
 
 ## If something goes wrong
 
+Every error message ends with a code in square brackets, such as `[GEM-TOKEN]`.
+Before you click anywhere else, copy the message (select it, then press Ctrl+C, or
+Cmd+C on a Mac) or write down the code: the window forgets the message when it
+closes. If a message comes back after you have done what it says, send it to the
+research team, code included.
+
 | The window says | What to do |
 | --- | --- |
 | It asks you to open a Gemini chat, and the boxes are grey | Open the chat itself from the list on the left. A new chat with no messages yet cannot be exported. Then click the icon again. |
@@ -79,7 +85,7 @@ tell the team how many chats you exported.
 | "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
 | "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
 | The window closed before it said Downloaded | Nothing was saved. Open CompanionLink and export the same chat again. |
-| Anything else | Refresh the Gemini page and try once more. If it happens again, send the exact message to the research team. |
+| Anything else | Refresh the Gemini page and try once more. If it happens again, send the whole message, code included, to the research team. |
 
 ## Good to know
 

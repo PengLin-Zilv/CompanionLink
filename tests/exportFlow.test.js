@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
-for (const scenario of ["close", "malformed"]) {
+import { ExportError } from "../extension/errors.js";
+
+for (const [scenario, code] of [["close", "REP-CLOSED"], ["malformed", "REP-HISTORY"]]) {
   test(`popup ${scenario} failure shows an error, downloads nothing, and enables retry`, () => {
     const child = spawnSync(process.execPath, ["tests/fixtures/popupExport.mjs", scenario], {
       encoding: "utf8", env: { ...process.env, TZ: "America/Los_Angeles" }, timeout: 10000
@@ -12,7 +14,8 @@ for (const scenario of ["close", "malformed"]) {
     assert.equal(result.csv, null);
     assert.equal(result.filename, undefined);
     assert.equal(result.tone, "error");
-    assert.match(result.status, /try again/i);
+    assert.equal(result.status, new ExportError(code).message);
+    assert.equal(result.code, `[${code}]`);
     assert.equal(result.progress, "");
     assert.equal(result.reveals, 0);
     assert.deepEqual(result.disabled, [false, false, false, false]);

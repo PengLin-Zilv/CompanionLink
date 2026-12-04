@@ -17,7 +17,8 @@ const elements = new Map([
   ["#to-date", { value: toDate }],
   ["#api-key", { value: "" }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given.
+  ["#status", { dataset: {}, replaceChildren(...parts) { this.textContent = parts.map((part) => part.textContent ?? part).join(""); } }],
   ["#progress", {}],
   ["#export-form", { addEventListener(_event, listener) { submit = listener; } }]
 ]);

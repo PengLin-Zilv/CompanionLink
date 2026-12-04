@@ -1,4 +1,5 @@
 import { messagesToRows } from "./csvWriter.js";
+import { ExportError } from "./errors.js";
 
 const REPLIKA_WS_URL = "wss://ws.replika.ai/v17";
 const HISTORY_LIMIT = 1000;
@@ -11,22 +12,28 @@ export function exportHistory({
   studyWindow,
   onProgress = () => {}
 }) {
-  if (!initMessage) {
-    return Promise.reject(new Error("Missing Replika init message."));
+  let auth;
+  let resolvedChatId;
+  try {
+    auth = readAuth(initMessage);
+    resolvedChatId = chatId || deriveChatId(auth.user_id);
+  } catch (error) {
+    return Promise.reject(error);
   }
   if (!WebSocketCtor) {
-    return Promise.reject(new Error("WebSocket is not available in this browser."));
+    return Promise.reject(new ExportError("REP-WEBSOCKET"));
   }
 
-  const init = JSON.parse(initMessage);
-  const auth = init.auth;
-  const resolvedChatId = chatId || deriveChatId(auth.user_id);
   const timeZone = studyWindow?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const rows = [];
 
   return new Promise((resolve, reject) => {
     let settled = false;
     let timeout;
+    // The step the export waits on, as the code a timeout there shows: Replika answers
+    // each event with one of the same name.
+    let waiting = "REP-TIMEOUT-OPEN";
+    let historyRequested = false;
     const seenMessageIds = new Set();
     const socket = new WebSocketCtor(REPLIKA_WS_URL);
 
@@ -42,7 +49,7 @@ export function exportHistory({
     function resetTimeout() {
       clearTimeout(timeout);
       timeout = setTimeout(() => {
-        finish(new Error("Replika response timed out. Please try again."));
+        finish(new ExportError(waiting));
       }, RESPONSE_TIMEOUT_MS);
     }
 
@@ -53,6 +60,7 @@ export function exportHistory({
       try {
         resetTimeout();
         socket.send(initMessage);
+        waiting = "REP-TIMEOUT-INIT";
       } catch (error) {
         finish(error);
       }
@@ -75,34 +83,42 @@ export function exportHistory({
           resetTimeout();
         }
 
+        // Replika's own error text is not shown: it is not written for participants,
+        // and nothing says what it may quote. The code says which part of the export
+        // Replika refused.
         if (serverEvent.event_name === "error") {
-          throw new Error(serverEvent.payload?.error_message || "Replika v17 returned an error.");
+          throw new ExportError(historyRequested ? "REP-ERROR-HISTORY" : "REP-ERROR-SETUP");
         }
 
         if (serverEvent.event_name === "init") {
           sendEvent(socket, "chat_screen", {}, token, auth);
+          waiting = "REP-TIMEOUT-CHAT-SCREEN";
           return;
         }
 
         if (serverEvent.event_name === "chat_screen") {
           sendEvent(socket, "application_started", {}, token, auth);
+          waiting = "REP-TIMEOUT-APP-STARTED";
           return;
         }
 
         if (serverEvent.event_name === "application_started") {
           sendEvent(socket, "app_foreground", {}, token, auth);
+          waiting = "REP-TIMEOUT-APP-FOREGROUND";
           return;
         }
 
         if (serverEvent.event_name === "app_foreground") {
           sendHistoryRequest(socket, token, auth, resolvedChatId);
+          waiting = "REP-TIMEOUT-HISTORY";
+          historyRequested = true;
           return;
         }
 
         if (serverEvent.event_name === "history") {
           const messages = serverEvent.payload?.messages;
           if (!Array.isArray(messages)) {
-            throw new Error("Replika returned invalid chat history. Please try again.");
+            throw new ExportError("REP-HISTORY");
           }
 
           const fresh = [];
@@ -116,7 +132,7 @@ export function exportHistory({
               : Number.NaN;
 
             if (!id || !Number.isFinite(timestampMs)) {
-              throw new Error("Replika returned an invalid chat message. Please try again.");
+              throw new ExportError("REP-MESSAGE");
             }
 
             if (seenMessageIds.has(id)) continue;
@@ -154,11 +170,11 @@ export function exportHistory({
     };
 
     socket.onerror = () => {
-      finish(new Error("Replika v17 WebSocket connection failed. Please try again."));
+      finish(new ExportError("REP-SOCKET"));
     };
 
     socket.onclose = () => {
-      finish(new Error("Replika connection closed before export completed. Please try again."), true);
+      finish(new ExportError("REP-CLOSED"), true);
     };
   });
 }
@@ -189,6 +205,26 @@ function sendHistoryRequest(socket, token, auth, chatId, lastMessageId) {
   sendEvent(socket, "history", payload, token, auth);
 }
 
+// The init message is the page's own, captured by pageBridge.js; only its auth is used.
+// A parse error would quote the message, sign-in values included, so any failure gets
+// the fixed error instead.
+function readAuth(initMessage) {
+  try {
+    const auth = JSON.parse(initMessage).auth;
+    if (auth !== null && typeof auth === "object") return auth;
+  } catch {
+    // Falls through to the fixed error.
+  }
+  throw new ExportError("REP-INIT-FORMAT");
+}
+
+// BigInt's error for a user ID that is not hex would quote the ID, which is the
+// account's, so it is checked first. As BigInt did, surrounding spaces and a number are
+// accepted.
 function deriveChatId(userId) {
-  return (BigInt(`0x${userId}`) - 1n).toString(16);
+  const hex = String(userId).trim();
+  if (!/^[0-9a-f]+$/i.test(hex)) {
+    throw new ExportError("REP-USER-ID");
+  }
+  return (BigInt(`0x${hex}`) - 1n).toString(16);
 }

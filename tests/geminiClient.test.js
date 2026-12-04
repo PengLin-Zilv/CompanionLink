@@ -174,16 +174,23 @@ function stubTab(t, routes, { scripts: pageScripts = scripts(), timeoutMs, pause
 const exportChat = (accountPath = "") =>
   exportGeminiConversation({ tabId: 7, chatId: ID, accountPath, studyWindow });
 
-const SIGN_IN = "Sign in to Gemini in this tab, refresh the page, then try again.";
-const RATE_LIMIT = "Gemini is limiting requests. Wait a few minutes, then try again.";
-const UNREADABLE = "Could not read from Gemini. Check your connection, refresh the Gemini page, then try again.";
-const http = (status) => `Gemini returned an error (HTTP ${status}). Please try again.`;
-const NOT_FINISHED = "Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again.";
-const UNEXPECTED = "Gemini returned an unexpected response. Please try again.";
-const INCOMPLETE = "Gemini returned an incomplete chat. Please try again.";
-const INVALID = "Gemini returned an invalid chat message. Please try again.";
-const UNSUPPORTED = "Gemini returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.";
-const TAB = "Could not read the Gemini tab. Refresh it, then try again.";
+// Each message ends with its check's code; one wording can come with several codes.
+const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
+const REPEATS = "If this repeats, send this message to the research team.";
+const coded = (text, code) => `${text} [${code}]`;
+const SIGN_IN = (code) => coded(`Sign in to Gemini in this tab, refresh the page, then try again. ${SIGNED_IN}`, code);
+const RATE_LIMIT = coded("Gemini is limiting requests. Wait a few minutes, then try again.", "GEM-429");
+const UNREADABLE = (code) =>
+  coded(`Could not read from Gemini. Check your connection, refresh the Gemini page, then try again. ${SIGNED_IN}`, code);
+const http = (status) => coded(`Gemini returned an error (HTTP ${status}). Please try again. ${REPEATS}`, "GEM-HTTP");
+const DOWN = coded(`Gemini is not responding. Please try again later. ${REPEATS}`, "GEM-5XX");
+const CHECK_PAGE = coded(`Gemini showed a page CompanionLink cannot read, such as a check that you are human. Refresh the Gemini page, complete any check it shows, then try again. ${SIGNED_IN}`, "GEM-GUARD");
+const NOT_FINISHED = coded(`Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again. ${REPEATS}`, "GEM-NOT-FINISHED");
+const UNEXPECTED = (code) => coded(`Gemini returned an unexpected response. Please try again. ${REPEATS}`, code);
+const INCOMPLETE = (code) => coded(`Gemini returned an incomplete chat. Please try again. ${REPEATS}`, code);
+const INVALID = (code) => coded(`Gemini returned an invalid chat message. Please try again. ${REPEATS}`, code);
+const UNSUPPORTED = coded("Gemini returned a kind of message CompanionLink cannot export yet. Please send this message to the research team.", "GEM-UNSUPPORTED");
+const TAB = (code) => coded(`Could not read the Gemini tab. Refresh it, then try again. ${SIGNED_IN}`, code);
 
 test("only a gemini.google.com chat page is accepted, with its id and account path lowercased", () => {
   for (const [url, expected] of [
@@ -310,7 +317,7 @@ test("paging ends without a cursor only at the chat's first turn", async (t) => 
     assert.equal(tab.fetches.length, 1);
   }
   const tab = stubTab(t, onePage(linked));
-  await assert.rejects(exportChat(), { message: INCOMPLETE });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GEM-END") });
   assert.equal(tab.fetches.length, 1);
 });
 
@@ -318,14 +325,14 @@ test("a broken chain stops the export as incomplete", async (t) => {
   // t6's link names another turn, then another draft of t5.
   for (const turns of [edited(6, (x) => { x[1][1] = "r_x"; }), edited(6, (x) => { x[1][2] = "rc_x"; })]) {
     stubTab(t, onePage(turns));
-    await assert.rejects(exportChat(), { message: INCOMPLETE });
+    await assert.rejects(exportChat(), { message: INCOMPLETE("GEM-CHAIN") });
   }
   // t5, the oldest on page A, does not link to t4, the newest on page B.
   stubTab(t, twoPages(edited(5, (x) => { x[1][2] = "rc_x"; })));
-  await assert.rejects(exportChat(), { message: INCOMPLETE });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GEM-CHAIN") });
   // A cursor followed by a page without turns.
   stubTab(t, { first: PAGE_A, "cursor-b": payload([], null) });
-  await assert.rejects(exportChat(), { message: INCOMPLETE });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GEM-OLDER-EMPTY") });
 });
 
 // Its cursor would ask for the same page again. Answering it only once, with the test's
@@ -334,7 +341,7 @@ test("an older page that repeats the newer one stops instead of looping", { time
   let answered = false;
   const once = () => (answered ? new Response("{}", { status: 500 }) : (answered = true, new Response(response(PAGE_A))));
   const tab = stubTab(t, { first: PAGE_A, "cursor-b": once });
-  await assert.rejects(exportChat(), { message: INCOMPLETE });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GEM-CHAIN") });
   assert.equal(tab.fetches.length, 2);
 });
 
@@ -361,7 +368,7 @@ test("a turn timed after the newer one stops the export; equal times pass", asyn
   const later = edited(4, (x) => { x[4] = pair("2026-10-13T13:00:00.001Z"); });
   for (const routes of [onePage(later), twoPages(later)]) {
     stubTab(t, routes);
-    await assert.rejects(exportChat(), { message: UNEXPECTED });
+    await assert.rejects(exportChat(), { message: UNEXPECTED("GEM-ORDER") });
   }
   stubTab(t, onePage(edited(4, (x) => { x[4] = pair("2026-10-13T13:00:00.000Z"); })));
   assert.equal((await exportChat()).length, EXPECTED.length);
@@ -399,7 +406,7 @@ test("every walked turn's time is checked, in the dates or not", async (t) => {
     (x) => { x[4][1] = -1; }
   ]) {
     stubTab(t, onePage(edited(2, change)));
-    await assert.rejects(exportChat(), { message: INVALID }, String(change));
+    await assert.rejects(exportChat(), { message: INVALID("GEM-TIME") }, String(change));
   }
   // A zero field is left out of the data: t3, on the second, without its nanos.
   stubTab(t, onePage(edited(3, (x) => { x[4] = [x[4][0]]; })));
@@ -407,35 +414,36 @@ test("every walked turn's time is checked, in the dates or not", async (t) => {
 });
 
 for (const [name, routes, message] of [
-  ["no hNvQHb row", { first: raw([["wrb.fr", "otherRpc", JSON.stringify(payload(TURNS, null)), null, null, null, "generic"], ["di", 59]]) }, UNEXPECTED],
-  ["a null payload", { first: raw([["wrb.fr", "hNvQHb", null, null, null, [5], "generic"]]) }, UNEXPECTED],
-  ["a payload that is not JSON", { first: raw([["wrb.fr", "hNvQHb", "not JSON", null, null, null, "generic"]]) }, UNEXPECTED],
-  ["turns that are a string", onePage("x"), UNEXPECTED],
-  ["a first page without turns", onePage([]), UNEXPECTED],
-  ["a first page with null turns", onePage(null), UNEXPECTED],
-  ["a numeric cursor", onePage(TURNS, 5), UNEXPECTED],
-  ["a turn of another chat", onePage(edited(4, (x) => { x[0][0] = "c_fedcba9876543210"; })), UNEXPECTED],
-  ["a turn without a turn id", onePage(changed(4, (x) => { x[0].length = 1; })), INVALID],
-  ["a prompt that is a number", onePage(edited(4, (x) => { x[2][0][0] = 42; })), INVALID],
-  ["a null prompt", onePage(edited(4, (x) => { x[2][0][0] = null; })), INVALID],
-  ["drafts that are not a list", onePage(edited(4, (x) => { x[3][0] = "x"; })), INVALID],
-  ["a shown id that names no draft", onePage(changed(4, (x) => { x[3][3] = "rc_missing"; })), INVALID],
+  ["no hNvQHb row", { first: raw([["wrb.fr", "otherRpc", JSON.stringify(payload(TURNS, null)), null, null, null, "generic"], ["di", 59]]) }, UNEXPECTED("GEM-ROW")],
+  ["a null payload", { first: raw([["wrb.fr", "hNvQHb", null, null, null, [5], "generic"]]) }, UNEXPECTED("GEM-ROW")],
+  ["a payload that is not JSON", { first: raw([["wrb.fr", "hNvQHb", "not JSON", null, null, null, "generic"]]) }, UNEXPECTED("GEM-PAYLOAD")],
+  ["turns that are a string", onePage("x"), UNEXPECTED("GEM-TURNS")],
+  ["a first page without turns", onePage([]), UNEXPECTED("GEM-TURNS")],
+  ["a first page with null turns", onePage(null), UNEXPECTED("GEM-TURNS")],
+  ["a numeric cursor", onePage(TURNS, 5), UNEXPECTED("GEM-CURSOR")],
+  ["a turn of another chat", onePage(edited(4, (x) => { x[0][0] = "c_fedcba9876543210"; })), UNEXPECTED("GEM-CHAT")],
+  ["a turn without a turn id", onePage(changed(4, (x) => { x[0].length = 1; })), INVALID("GEM-TURN-ID")],
+  ["a prompt that is a number", onePage(edited(4, (x) => { x[2][0][0] = 42; })), INVALID("GEM-PROMPT")],
+  ["a null prompt", onePage(edited(4, (x) => { x[2][0][0] = null; })), INVALID("GEM-PROMPT")],
+  ["drafts that are not a list", onePage(edited(4, (x) => { x[3][0] = "x"; })), INVALID("GEM-REPLY")],
+  ["a shown id that names no draft", onePage(changed(4, (x) => { x[3][3] = "rc_missing"; })), INVALID("GEM-REPLY")],
   // A null id would otherwise match a draft without one.
-  ["a shown id that is not a string", onePage(changed(4, (x) => { x[3][0][0][0] = null; x[3][3] = null; })), INVALID],
-  ["reply text that is a number", onePage(edited(4, withText(42))), INVALID]
+  ["a shown id that is not a string", onePage(changed(4, (x) => { x[3][0][0][0] = null; x[3][3] = null; })), INVALID("GEM-REPLY")],
+  ["reply text that is a number", onePage(edited(4, withText(42))), INVALID("GEM-REPLY")]
 ]) {
   test(`stops with an error on ${name}`, async (t) => {
     stubTab(t, routes);
     await assert.rejects(exportChat(), (error) => {
       assert.equal(error.message, message);
-      assert.match(error.message, /^Gemini returned an? [a-z ]+\. Please try again\.$/);
+      // The wording reads as a retry; only the code tells the checks apart.
+      assert.match(error.message, /^Gemini returned an? [a-z ]+\. Please try again\. If this repeats, send this message to the research team\. \[GEM-[A-Z-]+\]$/);
       return true;
     });
   });
 }
 
 test("no token stops before any request; no build label or session id too", async (t) => {
-  for (const [values, message] of [[{ at: null }, SIGN_IN], [{ bl: null }, UNEXPECTED], [{ fsid: null }, UNEXPECTED]]) {
+  for (const [values, message] of [[{ at: null }, SIGN_IN("GEM-TOKEN")], [{ bl: null }, UNEXPECTED("GEM-PAGE")], [{ fsid: null }, UNEXPECTED("GEM-PAGE")]]) {
     const tab = stubTab(t, ONE_PAGE, { scripts: scripts(values) });
     await assert.rejects(exportChat(), { message }, JSON.stringify(values));
     assert.equal(tab.fetches.length, 0, JSON.stringify(values));
@@ -444,14 +452,17 @@ test("no token stops before any request; no build label or session id too", asyn
 
 test("a request that fails, first or older, stops the export at once", async (t) => {
   for (const [status, message] of [
-    [400, SIGN_IN],
-    [401, SIGN_IN],
-    [403, SIGN_IN],
+    // A stale token or a changed request: its own code, though it reads as signed out.
+    [400, SIGN_IN("GEM-400")],
+    [401, SIGN_IN("GEM-401")],
+    [403, SIGN_IN("GEM-403")],
     [429, RATE_LIMIT],
     [404, http(404)],
-    [500, http(500)],
-    ["throw", UNREADABLE],
-    ["html", UNREADABLE]
+    [500, DOWN],
+    [503, DOWN],
+    ["throw", UNREADABLE("GEM-NETWORK")],
+    // A check page answers 200 without the guard line.
+    ["html", CHECK_PAGE]
   ]) {
     let tab = stubTab(t, { first: status });
     await assert.rejects(exportChat(), { message }, `first ${status}`);
@@ -476,19 +487,22 @@ test("a request that hangs times out as a read failure", { timeout: 2000 }, asyn
     });
   });
   stubTab(t, { first: hang }, { timeoutMs: 5 });
-  await assert.rejects(exportChat(), { message: UNREADABLE });
+  await assert.rejects(exportChat(), { message: UNREADABLE("GEM-NETWORK") });
 });
 
 test("a tab the extension cannot run in, or no usable result, gives the tab message", async (t) => {
-  for (const executeScript of [
-    async () => { throw new Error("Cannot access contents of the page"); },
-    async () => [],
-    async () => [{ result: null }],
-    async () => [{ result: { error: "made-up" } }]
+  for (const [executeScript, code] of [
+    [async () => { throw new Error("Cannot access contents of the page"); }, "GEM-TAB"],
+    // No result, as when the function throws; a code it does not have, or another
+    // client's, reads the same.
+    [async () => [], "GEM-TAB"],
+    [async () => [{ result: null }], "GEM-TAB"],
+    [async () => [{ result: { error: "made-up" } }], "GEM-TAB"],
+    [async () => [{ result: { error: "GPT-SESSION" } }], "GEM-TAB"]
   ]) {
     stubTab(t, ONE_PAGE);
     globalThis.chrome.scripting.executeScript = executeScript;
-    await assert.rejects(exportChat(), { message: TAB });
+    await assert.rejects(exportChat(), { message: TAB(code) });
   }
 });
 

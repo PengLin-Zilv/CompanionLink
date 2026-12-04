@@ -1,18 +1,20 @@
+import { ExportError } from "./errors.js";
+
 export function createStudyWindow({
   startDate,
   endDate,
   submittedAt = new Date(),
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 }) {
-  const start = parseDateInput(startDate, "From date");
-  const end = parseDateInput(endDate, "To date");
-  const submittedAtMs = parseTimestamp(submittedAt, "submit time");
+  const start = parseDateInput(startDate, { missing: "FORM-FROM-MISSING", invalid: "FORM-FROM-INVALID" });
+  const end = parseDateInput(endDate, { missing: "FORM-TO-MISSING", invalid: "FORM-TO-INVALID" });
+  const submittedAtMs = parseTimestamp(submittedAt);
 
   if (start.iso > end.iso) {
-    throw new Error("From date cannot be after To date.");
+    throw new ExportError("FORM-DATE-ORDER");
   }
   if (end.iso > zonedDateString(submittedAtMs, timeZone)) {
-    throw new Error("To date cannot be in the future.");
+    throw new ExportError("FORM-DATE-FUTURE");
   }
 
   const startMs = startOfZonedDate(start, timeZone);
@@ -24,11 +26,11 @@ export function createStudyWindow({
     startMs,
     endMs,
     includes(timestamp) {
-      const timestampMs = parseTimestamp(timestamp, "message timestamp");
+      const timestampMs = parseTimestamp(timestamp);
       return startMs <= timestampMs && timestampMs < endMs;
     },
     isOlderThanStart(timestamp) {
-      return parseTimestamp(timestamp, "message timestamp") < startMs;
+      return parseTimestamp(timestamp) < startMs;
     }
   };
 }
@@ -66,29 +68,26 @@ function startOfZonedDate({ year, month, day }, timeZone) {
   return lowerMs;
 }
 
-function parseDateInput(value, label) {
+// Takes the date's two error codes, so each field has its own.
+function parseDateInput(value, { missing, invalid }) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} is required.`);
+    throw new ExportError(missing);
   }
 
+  // Without a match, the parts are undefined, which no date has.
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    throw new Error(`${label} must be a valid date.`);
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const [year, month, day] = match ? match.slice(1).map(Number) : [];
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   date.setUTCHours(0, 0, 0, 0);
 
   if (
+    !match ||
     date.getUTCFullYear() !== year ||
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) {
-    throw new Error(`${label} must be a valid date.`);
+    throw new ExportError(invalid);
   }
 
   return { year, month, day, iso: value };
@@ -122,11 +121,13 @@ function zonedDateString(timestampMs, timeZone) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function parseTimestamp(timestamp, label) {
+// Guards CompanionLink's own code: clients check message times first, and the submit
+// time is the click's. It quotes nothing, and the window shows an INTERNAL code for it.
+function parseTimestamp(timestamp) {
   const timestampMs = new Date(timestamp).getTime();
 
   if (Number.isNaN(timestampMs)) {
-    throw new Error(`Invalid ${label}: ${timestamp}`);
+    throw new Error("Invalid timestamp.");
   }
 
   return timestampMs;

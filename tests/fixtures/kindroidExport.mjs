@@ -29,7 +29,8 @@ const elements = new Map([
   ["#to-date", { value: "2026-09-29" }],
   ["#api-key", { value: apiKey }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given.
+  ["#status", { dataset: {}, replaceChildren(...parts) { this.textContent = parts.map((part) => part.textContent ?? part).join(""); } }],
   ["#progress", {
     scrollIntoView(options) {
       reveals.push({ options, status: elements.get("#status").textContent, progress: this.textContent });

@@ -5,22 +5,10 @@
 // each older page asked for before the oldest message read; and create_time is in epoch
 // seconds, not in list order.
 
+import { ExportError, isErrorCode } from "./errors.js";
+
 // A hung request fails loudly instead of spinning forever.
 const RESPONSE_TIMEOUT_MS = 60000;
-const TAB_ERROR = "Could not read the ChatGPT tab. Refresh it, then try again.";
-// The codes readChatInPage returns, in the participant's words; "http" comes with its
-// status instead.
-const ERRORS = new Map([
-  ["sign-in", "Sign in to ChatGPT in this tab, refresh the page, then try again."],
-  ["not-found", "ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again."],
-  ["rate-limit", "ChatGPT is limiting requests. Wait a few minutes, then try again."],
-  ["unreadable", "Could not read from ChatGPT. Check your connection, refresh the ChatGPT page, then try again."],
-  ["not-finished", "ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again."],
-  ["unexpected", chatGptErrorText("an unexpected response")],
-  ["incomplete", chatGptErrorText("an incomplete chat")],
-  ["invalid", chatGptErrorText("an invalid chat message")],
-  ["unsupported", "ChatGPT returned a kind of message CompanionLink cannot export yet. Please send this error to the research team."]
-]);
 
 // Only a chat page: https://chatgpt.com/c/<uuid>, or /g/g-<…>/c/<uuid> for a chat with a
 // GPT or in a project. Home, temporary-chat, GPT, project and share pages have no chat
@@ -39,52 +27,79 @@ export function parseChatGptChatUrl(url) {
 
 // Returns the chat's in-window messages as records for recordsToRows, newest first in
 // ChatGPT's list order. One packaged function does the whole export inside the tab, so
-// the access token never leaves it: only the records or an error code come back.
+// the access token never leaves it: only the records or an error code come back, with
+// the HTTP status of a failed request.
 export async function exportChatGptConversation({ tabId, conversationId, studyWindow }) {
-  const [injection] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: readChatInPage,
-    args: [conversationId, studyWindow.startMs, studyWindow.endMs, RESPONSE_TIMEOUT_MS]
-  }).catch(() => []);
+  let injection;
+  try {
+    [injection] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: readChatInPage,
+      args: [conversationId, studyWindow.startMs, studyWindow.endMs, RESPONSE_TIMEOUT_MS]
+    });
+  } catch {
+    // Chrome could not run the function in the tab: no result, so GPT-TAB below.
+  }
 
   const { records, error, status } = injection?.result ?? {};
   if (Array.isArray(records)) return records;
-  if (error === "http") throw new Error(chatGptErrorText(`an error (HTTP ${status})`));
-  throw new Error(ERRORS.get(error) ?? TAB_ERROR);
+  // Only the function's own codes. Anything else, such as no result because Chrome could
+  // not run the function or it did not finish, reads the same to a participant: the tab
+  // could not be read.
+  const known = typeof error === "string" && error.startsWith("GPT-") && isErrorCode(error);
+  throw new ExportError(known ? error : "GPT-TAB", { status });
 }
 
 // Runs in the tab's isolated world, where the page cannot replace fetch and same-origin
 // requests still carry the tab's cookies. Chrome rebuilds it from its source, so it must
-// not use anything defined outside itself. The access token lives only in this function
-// and goes out only as the Authorization header of its requests to chatgpt.com.
+// not use anything defined outside itself: it names its error codes itself, one per
+// check. The access token lives only in this function and goes out only as the
+// Authorization header of its requests to chatgpt.com.
 async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
-  // Status 0 is no response, a timeout, or a page that is not JSON (such as a check page).
+  // Status 0 is no response or a timeout. A response that is not JSON, such as a check
+  // page, keeps its status and is marked instead.
   const getJson = async (url, headers) => {
+    let response;
     try {
-      const response = await fetch(url, {
+      response = await fetch(url, {
         credentials: "include",
         // Keeps the session and the chat out of Chrome's disk cache, as for Kindroid.
         cache: "no-store",
         headers,
         signal: AbortSignal.timeout(timeoutMs)
       });
-      return response.ok ? { status: response.status, body: await response.json() } : { status: response.status };
     } catch {
       return { status: 0 };
     }
+    if (!response.ok) return { status: response.status };
+    try {
+      return { status: response.status, body: await response.json() };
+    } catch (error) {
+      return error?.name === "SyntaxError" ? { status: response.status, notJson: true } : { status: 0 };
+    }
   };
-  const failure = (status) =>
-    status === 401 || status === 403 ? { error: "sign-in" }
-      : status === 429 ? { error: "rate-limit" }
-        : status === 0 ? { error: "unreadable" }
-          : { error: "http", status };
+  // A failed request's code, by request and status: 0 is no response or a timeout, json a
+  // page that is not JSON, down a 5xx and other any other status. Each request has its
+  // own: a 401 for the chat, with a token the session just gave, is not a sign-out.
+  const sessionCodes = {
+    0: "GPT-SESSION-NETWORK", 401: "GPT-SESSION-401", 403: "GPT-SESSION-403", 429: "GPT-SESSION-429",
+    json: "GPT-SESSION-JSON", down: "GPT-SESSION-5XX", other: "GPT-SESSION-HTTP"
+  };
+  const chatCodes = {
+    0: "GPT-NETWORK", 401: "GPT-401", 403: "GPT-403", 429: "GPT-429",
+    json: "GPT-JSON", down: "GPT-5XX", other: "GPT-HTTP"
+  };
+  const failure = ({ status, notJson }, codes) =>
+    status < 200 || status >= 300 ? { error: codes[status] ?? (status >= 500 ? codes.down : codes.other), status }
+      : notJson ? { error: codes.json } : null;
 
   // Only accessToken is read. The rest of the session, the account's details and its
   // other token, goes unread with the response.
   const session = await getJson("https://chatgpt.com/api/auth/session")
-    .then(({ status, body }) => ({ status, token: body?.accessToken }));
-  if (session.status < 200 || session.status >= 300) return failure(session.status);
-  if (typeof session.token !== "string" || session.token === "") return { error: "sign-in" };
+    .then(({ status, notJson, body }) => ({ status, notJson, token: body?.accessToken }));
+  const sessionFailure = failure(session, sessionCodes);
+  if (sessionFailure) return sessionFailure;
+  if (typeof session.token !== "string" || session.token === "") return { error: "GPT-SESSION" };
   const headers = { Authorization: `Bearer ${session.token}` };
 
   const records = [];
@@ -92,39 +107,42 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
   const chatUrl = `https://chatgpt.com/backend-api/conversations/${conversationId}`;
   let url = `${chatUrl}?num_turns=100&include_has_versions=true`;
   for (let first = true; ; first = false) {
-    const { status, body: page } = await getJson(url, headers);
+    const response = await getJson(url, headers);
+    const page = response.body;
     // Only the first request names the chat. A 404 on an older page would point to a
-    // changed paging endpoint, so it keeps its status for the research team.
-    if (status === 404 && first) return { error: "not-found" };
-    if (status < 200 || status >= 300) return failure(status);
+    // changed paging endpoint, so it keeps its status as any other.
+    if (response.status === 404 && first) return { error: "GPT-404" };
+    const pageFailure = failure(response, chatCodes);
+    if (pageFailure) return pageFailure;
     const messages = page?.messages;
-    if (!Array.isArray(messages) || typeof page.page_info?.has_previous_page !== "boolean") return { error: "unexpected" };
+    if (!Array.isArray(messages) || typeof page.page_info?.has_previous_page !== "boolean") return { error: "GPT-PAGE" };
     const hasPrevious = page.page_info.has_previous_page;
     if (first) {
-      if (page.conversation_id !== conversationId) return { error: "unexpected" };
+      if (page.conversation_id !== conversationId) return { error: "GPT-CHAT" };
       if (messages.length > 0) {
-        if (typeof page.current_node !== "string") return { error: "unexpected" };
+        if (typeof page.current_node !== "string") return { error: "GPT-NODE" };
         // While ChatGPT replies, the list may stop short of the chat's newest message,
         // which the file would then miss.
-        if (page.current_node !== messages.at(-1)?.id) return { error: "not-finished" };
+        if (page.current_node !== messages.at(-1)?.id) return { error: "GPT-NODE-LAST" };
       } else if (!hasPrevious) {
-        return { error: "unexpected" };
+        return { error: "GPT-EMPTY" };
       }
     }
     // An older page was promised.
-    if (messages.length === 0) return { error: "incomplete" };
+    if (messages.length === 0) return { error: "GPT-OLDER-EMPTY" };
 
     let oldestCandidateMs = null;
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       const message = messages[index];
+      if (typeof message?.id !== "string" || message.id === "") return { error: "GPT-MESSAGE-ID" };
       // A repeated id would mean a duplicate row, or a cursor that never moves.
-      if (typeof message?.id !== "string" || message.id === "" || seen.has(message.id)) return { error: "incomplete" };
+      if (seen.has(message.id)) return { error: "GPT-REPEAT" };
       seen.add(message.id);
       const role = message.author?.role;
-      if (typeof role !== "string") return { error: "invalid" };
+      if (typeof role !== "string") return { error: "GPT-ROLE" };
       if (role !== "user" && role !== "assistant") continue;
       const type = message.content?.content_type;
-      if (typeof type !== "string") return { error: "invalid" };
+      if (typeof type !== "string") return { error: "GPT-TYPE" };
       // Not shown as chat messages: hidden instructions, memory, thinking-panel notes,
       // calls to tools and reasoning. A missing recipient keeps the message.
       if (message.metadata?.is_visually_hidden_from_conversation === true || message.weight === 0 ||
@@ -134,10 +152,10 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
 
       // Only the time decides what lands in the window, so only a changed time could
       // turn into a silent header-only file: it is checked on every message that could
-      // be a row, in the dates or not. The range catches a change of unit.
-      if (typeof message.create_time !== "number") return { error: "invalid" };
-      const instantMs = Math.round(message.create_time * 1000);
-      if (!(instantMs >= Date.UTC(2020, 0, 1) && instantMs < Date.UTC(2100, 0, 1))) return { error: "invalid" };
+      // be a row, in the dates or not. The range catches a change of unit; a time that is
+      // not a number gives NaN, which fails it too.
+      const instantMs = typeof message.create_time === "number" ? Math.round(message.create_time * 1000) : Number.NaN;
+      if (!(instantMs >= Date.UTC(2020, 0, 1) && instantMs < Date.UTC(2100, 0, 1))) return { error: "GPT-TIME" };
       oldestCandidateMs = instantMs;
       if (instantMs < startMs || instantMs >= endMs) continue;
 
@@ -146,18 +164,18 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
       // parts without text add nothing. Words anywhere else may be on screen, so they
       // stop the export below or here instead of being dropped.
       const parts = message.content.parts;
-      if ((type === "text" || type === "multimodal_text") && !Array.isArray(parts)) return { error: "invalid" };
-      if (type === "text" && !parts.every((part) => typeof part === "string")) return { error: "invalid" };
+      if (((type === "text" || type === "multimodal_text") && !Array.isArray(parts)) ||
+        (type === "text" && !parts.every((part) => typeof part === "string"))) return { error: "GPT-PARTS" };
       const pieces = [];
       if (type !== "text" && type !== "multimodal_text" && typeof message.content.text === "string") pieces.push(message.content.text);
       let attached = Array.isArray(message.metadata?.attachments) && message.metadata.attachments.length > 0;
       for (const part of Array.isArray(parts) ? parts : []) {
         if (typeof part === "string") pieces.push(part);
         else if (part?.content_type === "audio_transcription") {
-          if (typeof part.text !== "string") return { error: "invalid" };
+          if (typeof part.text !== "string") return { error: "GPT-TRANSCRIPT" };
           pieces.push(part.text);
         } else if (part?.content_type === "image_asset_pointer") attached = true;
-        else if (typeof part?.text === "string" && part.text !== "") return { error: "unsupported" };
+        else if (typeof part?.text === "string" && part.text !== "") return { error: "GPT-PART-UNSUPPORTED" };
       }
       const text = pieces.filter((piece) => piece !== "").join("\n\n");
       // An image or file sent without words is still the participant's message, so it
@@ -165,8 +183,8 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
       // a reply not yet written, is left out before its type and status are checked.
       if (text === "" && !(role === "user" && attached)) continue;
       // A new kind of message with text may be words on screen: stop, never drop them.
-      if (type !== "text" && type !== "multimodal_text") return { error: "unsupported" };
-      if (message.status === "in_progress") return { error: "not-finished" };
+      if (type !== "text" && type !== "multimodal_text") return { error: "GPT-UNSUPPORTED" };
+      if (message.status === "in_progress") return { error: "GPT-IN-PROGRESS" };
       records.push({ id: message.id, instantMs, from: role === "user" ? "Me" : "ChatGPT", text, reaction: "N/A" });
     }
 
@@ -178,8 +196,4 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
     if (!hasPrevious || (oldestCandidateMs !== null && oldestCandidateMs < startMs - 86_400_000)) return { records };
     url = `${chatUrl}/messages?before=${encodeURIComponent(messages[0].id)}&num_turns=100&include_has_versions=true`;
   }
-}
-
-function chatGptErrorText(what) {
-  return `ChatGPT returned ${what}. Please try again.`;
 }

@@ -21,7 +21,7 @@ The apps change their websites without notice, and a change can stop an export. 
 - the app;
 - the CompanionLink version, shown as **Version** under CompanionLink's **Details** in `chrome://extensions`;
 - the Chrome version, shown at `chrome://version`;
-- the error message the extension showed, word for word, with any ID or name in it replaced by X;
+- the code at the end of the error message, such as `[GEM-TOKEN]`, and the message word for word. Versions up to 0.5.0 show no code, and a message from them can contain an ID: replace any ID or name in it with X;
 - whether it happens again after refreshing the page and signing in again;
 - roughly when it happened.
 
@@ -37,6 +37,7 @@ There are no dependencies to install. Run `npm test`; [Development](docs/technic
 
 - `npm test` passes. It also runs on every pull request.
 - A change in behavior comes with new or updated tests.
+- A new check that stops an export gets its own code in `extension/errors.js` and a row in [Error Codes](docs/technical-notes.md#error-codes). Tests fail if the two differ.
 - The manifest's permissions are pinned by tests. Open an issue to discuss a change to them first.
 - A change to the CSV format (its columns, their order or values, or the file name) is a breaking change. It needs a new version, updated golden files in `tests/`, and updated docs: the README, the [CSV format](docs/technical-notes.md#csv-format) and the guides. See [Versioning And Releases](docs/technical-notes.md#versioning-and-releases).
 

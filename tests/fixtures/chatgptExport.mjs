@@ -1,6 +1,7 @@
 // ChatGPT export through the real popup: a fake chatgpt.com behind the real in-tab
 // function, the raw bytes handed to the download, and the state left behind.
-// Usage: chatgptExport.mjs <ok | signed-out | replying>
+// Usage: chatgptExport.mjs <ok | signed-out | replying | raw>; raw makes the download
+// throw an error that quotes synthetic values, as a broken download would.
 const NativeDate = Date;
 globalThis.Date = class extends NativeDate {
   constructor(...args) {
@@ -18,7 +19,8 @@ const elements = new Map([
   ["#to-date", { value: "2026-10-13" }],
   ["#api-key", { value: "" }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given.
+  ["#status", { dataset: {}, replaceChildren(...parts) { this.textContent = parts.map((part) => part.textContent ?? part).join(""); } }],
   // ChatGPT never scrolls the status into view (the reveal is Kindroid-only).
   ["#progress", { reveals: 0, scrollIntoView() { this.reveals += 1; } }],
   ["#kindroid-key", { hidden: true }],
@@ -32,7 +34,11 @@ globalThis.document = {
     remove() {}
   })
 };
-URL.createObjectURL = (blob) => { downloadedBlob = blob; return "blob:test"; };
+URL.createObjectURL = (blob) => {
+  if (scenario === "raw") throw new Error("synthetic-raw-error Bearer synthetic-token");
+  downloadedBlob = blob;
+  return "blob:test";
+};
 URL.revokeObjectURL = () => {};
 
 // Any later lookup sees another chat in another tab: the export must stay with the one
