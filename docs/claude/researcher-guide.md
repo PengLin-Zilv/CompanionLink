@@ -38,7 +38,7 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 
 ## Troubleshooting
 
-Every message ends with a code, such as `[CLA-401]`. [Claude Codes](../technical-notes.md#claude-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Claude's website.
+Every message ends with a code, such as `[CLA-ORGS-401]`. [Claude Codes](../technical-notes.md#claude-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Claude's website.
 
 | Message | What to do |
 | --- | --- |

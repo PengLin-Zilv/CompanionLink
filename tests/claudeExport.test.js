@@ -55,7 +55,7 @@ test("signed out of Claude downloads nothing and says to sign in", () => {
   const result = runClaude("signed-out");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.equal(result.status, "Sign in to Claude in this tab, refresh the page, then try again. If this repeats while you are signed in, send this message to the research team. [CLA-401]");
+  assert.equal(result.status, "Sign in to Claude in this tab, refresh the page, then try again. If this repeats while you are signed in, send this message to the research team. [CLA-ORGS-401]");
   assert.equal(result.progress, "");
   assert.deepEqual(result.disabled, enabled);
   assert.deepEqual(result.requests, [request(ORGS)]);
@@ -65,7 +65,7 @@ test("exporting before Claude finished its last reply downloads nothing and says
   const result = runClaude("replying");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.equal(result.status, "Claude has not finished its last reply in this chat. Wait for it to finish, or click Retry in Claude if it stopped, then try again. If this repeats while you are signed in, send this message to the research team. [CLA-NOT-FINISHED]");
+  assert.equal(result.status, "Claude has not finished its last reply in this chat. Wait for it to finish, or click Retry in Claude if it stopped, then try again. If this repeats, send this message to the research team. [CLA-NOT-FINISHED]");
   assert.equal(result.progress, "");
   assert.deepEqual(result.disabled, enabled);
 });

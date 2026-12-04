@@ -18,7 +18,8 @@ const elements = new Map([
   ["#to-date", { value: "2026-10-13" }],
   ["#api-key", { value: "" }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given.
+  ["#status", { dataset: {}, replaceChildren(...parts) { this.textContent = parts.map((part) => part.textContent ?? part).join(""); } }],
   // Claude never scrolls the status into view (the reveal is Kindroid-only).
   ["#progress", { reveals: 0, scrollIntoView() { this.reveals += 1; } }],
   ["#kindroid-key", { hidden: true }],

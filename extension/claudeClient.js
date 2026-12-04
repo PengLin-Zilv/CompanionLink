@@ -12,8 +12,18 @@ const ROOT_ID = "00000000-0000-4000-8000-000000000000";
 // A hung request fails loudly instead of spinning forever.
 const RESPONSE_TIMEOUT_MS = 60000;
 const FROM_LABELS = new Map([["human", "Me"], ["assistant", "Claude"]]);
-// A failed request's code by its status: 0 is no response or a timeout.
-const FAILURES = new Map([[0, "CLA-NETWORK"], [401, "CLA-401"], [403, "CLA-403"], [429, "CLA-429"]]);
+// A failed request's code, by request and status. Status 0 is no response or a timeout;
+// json is a page that is not JSON, down a 5xx, and other any other status. The two
+// requests have their own codes, since a 401 for the chat, just after the organization
+// list was read, points elsewhere than one for the list. A 403 or another 4xx for the
+// chat is that organization saying no, so the search goes on.
+const FAILURES = {
+  orgs: {
+    0: "CLA-ORGS-NETWORK", 401: "CLA-ORGS-401", 403: "CLA-ORGS-403", 429: "CLA-ORGS-429",
+    json: "CLA-ORGS-JSON", down: "CLA-ORGS-5XX", other: "CLA-ORGS-HTTP"
+  },
+  chat: { 0: "CLA-NETWORK", 401: "CLA-401", 429: "CLA-429", json: "CLA-JSON", down: "CLA-5XX", other: "CLA-HTTP" }
+};
 
 // Only a chat page: https://claude.ai/chat/<uuid>. New-chat, project and share pages
 // have no chat to export, and a strict id keeps a malformed path out of every request.
@@ -51,7 +61,7 @@ export async function exportClaudeConversation({
 // lives in one of them. Each is asked in turn; any 4xx but 401 (signed out) and 429
 // (slow down) is that organization saying no.
 async function findConversation(getJson, conversationId) {
-  const organizations = await getJson("/api/organizations");
+  const organizations = await getJson("/api/organizations", "orgs");
   if (!Array.isArray(organizations) || !organizations.every((organization) => typeof organization?.uuid === "string")) {
     throw new ExportError("CLA-ORGS");
   }
@@ -62,7 +72,8 @@ async function findConversation(getJson, conversationId) {
     let conversation;
     try {
       conversation = await getJson(
-        `/api/organizations/${encodeURIComponent(uuid)}/chat_conversations/${conversationId}${DETAIL_QUERY}`
+        `/api/organizations/${encodeURIComponent(uuid)}/chat_conversations/${conversationId}${DETAIL_QUERY}`,
+        "chat"
       );
     } catch (error) {
       if (error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429) continue;
@@ -137,11 +148,13 @@ function messageText(content) {
   return runs.filter((run) => run !== "").join("\n\n");
 }
 
-// Runs each request inside the claude.ai tab. Every failure carries a status for the
-// organization search: the HTTP status, or 0 for no response, a timeout, a page that is
-// not JSON (such as a check page) or no usable result.
+// Runs each request inside the claude.ai tab; request ("orgs" or "chat") picks the codes
+// for a failure. Every failure carries a status for the organization search: the HTTP
+// status, or 0 for no response, a timeout, a page that is not JSON (such as a check
+// page) or no usable result.
 export function claudeTabFetcher(tabId) {
-  return async (path) => {
+  return async (path, request) => {
+    const codes = FAILURES[request];
     let injection;
     try {
       [injection] = await chrome.scripting.executeScript({
@@ -156,9 +169,9 @@ export function claudeTabFetcher(tabId) {
     const { status, body, notJson } = injection?.result ?? {};
     // No status: Chrome could not run the function, or it did not finish.
     if (!Number.isInteger(status)) throw new ExportError("CLA-TAB", { status: 0 });
-    if (notJson) throw new ExportError("CLA-JSON", { status: 0 });
+    if (notJson) throw new ExportError(codes.json, { status: 0 });
     if (status >= 200 && status < 300) return body;
-    throw new ExportError(FAILURES.get(status) ?? "CLA-HTTP", { status });
+    throw new ExportError(codes[status] ?? (status >= 500 ? codes.down : codes.other), { status });
   };
 }
 

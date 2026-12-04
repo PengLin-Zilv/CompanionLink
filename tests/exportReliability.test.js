@@ -132,7 +132,7 @@ test("unexpected close rejects instead of returning partial history", async (t) 
 test("connection error releases the socket and ignores later events", async (t) => {
   const { socket, result } = setup(t);
   socket.onerror();
-  await expectFailure(result, /connection failed/i, "REP-SOCKET");
+  await expectFailure(result, /^Could not connect to Replika\./, "REP-SOCKET");
   assert.equal(socket.closeCount, 1);
   socket.emit("history", { messages: [message("late")] });
   assert.equal(socket.sent.length, 0);
@@ -275,5 +275,5 @@ test("failure settles even if socket cleanup throws", async (t) => {
   const { socket, result } = setup(t);
   socket.close = () => { throw new Error("cleanup failed"); };
   assert.throws(() => socket.onerror(), /cleanup failed/);
-  await expectFailure(result, /connection failed/i, "REP-SOCKET");
+  await expectFailure(result, /^Could not connect to Replika\./, "REP-SOCKET");
 });

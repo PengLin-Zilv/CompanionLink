@@ -155,10 +155,11 @@ const chat = (first, older = {}) => ({ [SESSION_URL]: SESSION, [firstUrl]: first
 
 // Each message ends with its check's code; one wording can come with several codes.
 const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
+const REPEATS = "If this repeats, send this message to the research team.";
 const coded = (text, code) => `${text} [${code}]`;
-const UNEXPECTED = (code) => coded("ChatGPT returned an unexpected response. Please try again.", code);
-const INCOMPLETE = (code) => coded("ChatGPT returned an incomplete chat. Please try again.", code);
-const INVALID = (code) => coded("ChatGPT returned an invalid chat message. Please try again.", code);
+const UNEXPECTED = (code) => coded(`ChatGPT returned an unexpected response. Please try again. ${REPEATS}`, code);
+const INCOMPLETE = (code) => coded(`ChatGPT returned an incomplete chat. Please try again. ${REPEATS}`, code);
+const INVALID = (code) => coded(`ChatGPT returned an invalid chat message. Please try again. ${REPEATS}`, code);
 const exportChat = (window = studyWindow) =>
   exportChatGptConversation({ tabId: 7, conversationId: ID, studyWindow: window });
 const urls = (tab) => tab.fetches.map(({ url }) => url);
@@ -353,8 +354,8 @@ test("paging ends when there is no older page, even with the oldest message in t
   assert.deepEqual(urls(tab), [SESSION_URL, firstUrl]);
 });
 
-const NOT_FINISHED = (code) => coded(`ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. ${SIGNED_IN}`, code);
-const UNSUPPORTED = (code) => coded("ChatGPT returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.", code);
+const NOT_FINISHED = (code) => coded(`ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. ${REPEATS}`, code);
+const UNSUPPORTED = (code) => coded("ChatGPT returned a kind of message CompanionLink cannot export yet. Please send this message to the research team.", code);
 // One message in the dates, with changes.
 const one = (changes, role = "assistant", iso = "2026-10-13T12:00:00Z") =>
   conversation([{ ...message("x1", role, iso, typed("Hi")), ...changes }]);
@@ -439,7 +440,7 @@ for (const [name, routes, message] of [
     await assert.rejects(exportChat(), (error) => {
       assert.equal(error.message, message);
       // The wording reads as a retry; only the code tells the checks apart.
-      assert.match(error.message, /^ChatGPT returned an? [a-z ]+\. Please try again\. \[GPT-[A-Z-]+\]$/);
+      assert.match(error.message, /^ChatGPT returned an? [a-z ]+\. Please try again\. If this repeats, send this message to the research team\. \[GPT-[A-Z-]+\]$/);
       return true;
     });
   });
@@ -452,32 +453,33 @@ test("an older page that repeats a message stops the export instead of looping",
   let answered = false;
   const once = () => (answered ? new Response("{}", { status: 500 }) : (answered = true, new Response(JSON.stringify(repeat))));
   const tab = stubTab(t, chat(PAGE_A, { [olderUrl("u-recap")]: once }));
-  await assert.rejects(exportChat(), { message: INCOMPLETE("GPT-MESSAGE-ID") });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GPT-REPEAT") });
   assert.equal(tab.fetches.length, 3);
 });
 
 const SIGN_IN = (code) => coded(`Sign in to ChatGPT in this tab, refresh the page, then try again. ${SIGNED_IN}`, code);
-const NOT_FOUND = coded(`ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again. ${SIGNED_IN}`, "GPT-404");
+const NOT_FOUND = coded(`ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again. ${REPEATS}`, "GPT-404");
 const RATE_LIMIT = (code) => coded("ChatGPT is limiting requests. Wait a few minutes, then try again.", code);
 const UNREADABLE = (code) =>
   coded(`Could not read from ChatGPT. Check your connection, refresh the ChatGPT page, then try again. ${SIGNED_IN}`, code);
 const TAB = (code) => coded(`Could not read the ChatGPT tab. Refresh it, then try again. ${SIGNED_IN}`, code);
-const http = (status, code) => coded(`ChatGPT returned an error (HTTP ${status}). Please try again.`, code);
+const http = (status, code) => coded(`ChatGPT returned an error (HTTP ${status}). Please try again. ${REPEATS}`, code);
+const DOWN = (code) => coded(`ChatGPT is not responding. Please try again later. ${REPEATS}`, code);
+const CHECK_PAGE = (code) => coded(`ChatGPT showed a page CompanionLink cannot read, such as a check that you are human. Refresh the ChatGPT page, complete any check it shows, then try again. ${SIGNED_IN}`, code);
 
 test("a session that fails or has no access token stops before the chat is asked for", async (t) => {
   for (const [session, text] of [
-    // Signed out, slowed down and unreachable read as at the chat request.
-    [401, SIGN_IN("GPT-401")],
-    [403, SIGN_IN("GPT-403")],
+    [401, SIGN_IN("GPT-SESSION-401")],
+    [403, SIGN_IN("GPT-SESSION-403")],
     // A session without a token reads as signed out, with its own code.
     [{}, SIGN_IN("GPT-SESSION")],
     [{ accessToken: 42 }, SIGN_IN("GPT-SESSION")],
-    [429, RATE_LIMIT("GPT-429")],
+    [429, RATE_LIMIT("GPT-SESSION-429")],
     // The session endpoint answers signed out with a body, not 404.
     [404, http(404, "GPT-SESSION-HTTP")],
-    [500, http(500, "GPT-SESSION-HTTP")],
-    ["html", UNREADABLE("GPT-JSON")],
-    ["throw", UNREADABLE("GPT-NETWORK")]
+    [500, DOWN("GPT-SESSION-5XX")],
+    ["html", CHECK_PAGE("GPT-SESSION-JSON")],
+    ["throw", UNREADABLE("GPT-SESSION-NETWORK")]
   ]) {
     const tab = stubTab(t, { [SESSION_URL]: session });
     await assert.rejects(exportChat(), { message: text }, JSON.stringify(session));
@@ -493,9 +495,10 @@ test("a chat request that fails, first or older, stops the export at once", asyn
     [404, NOT_FOUND, http(404, "GPT-HTTP")],
     [422, http(422, "GPT-HTTP")],
     [429, RATE_LIMIT("GPT-429")],
-    [500, http(500, "GPT-HTTP")],
+    [500, DOWN("GPT-5XX")],
+    [503, DOWN("GPT-5XX")],
     ["throw", UNREADABLE("GPT-NETWORK")],
-    ["html", UNREADABLE("GPT-JSON")]
+    ["html", CHECK_PAGE("GPT-JSON")]
   ]) {
     let tab = stubTab(t, chat(status));
     await assert.rejects(exportChat(), { message: text }, `first ${status}`);
@@ -519,7 +522,7 @@ test("a request that hangs times out as a read failure", { timeout: 2000 }, asyn
     });
   });
   stubTab(t, { [SESSION_URL]: hang }, { timeoutMs: 5 });
-  await assert.rejects(exportChat(), { message: UNREADABLE("GPT-NETWORK") });
+  await assert.rejects(exportChat(), { message: UNREADABLE("GPT-SESSION-NETWORK") });
 });
 
 test("a tab the extension cannot run in, or no usable result, gives the tab message", async (t) => {

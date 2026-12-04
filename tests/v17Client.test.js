@@ -201,7 +201,7 @@ test("filters to the study window and stops after crossing the start boundary", 
 // BigInt's own error would quote the user ID, which is the account's.
 test("a user ID that is not hex stops before connecting, with a message that does not quote it", async () => {
   FakeWebSocket.instances = [];
-  for (const userId of ["synthetic-account-id-zz", "12 34", "", 42]) {
+  for (const userId of ["synthetic-account-id-zz", "12 34", "", null]) {
     const initMessage = JSON.stringify({
       event_name: "init", payload: {}, token: "client-token",
       auth: { user_id: userId, auth_token: "synthetic-auth-token", device_id: "device-id" }
@@ -213,6 +213,27 @@ test("a user ID that is not hex stops before connecting, with a message that doe
     }, String(userId));
   }
   assert.equal(FakeWebSocket.instances.length, 0);
+});
+
+// As BigInt did before the check: surrounding spaces and a number are still read.
+test("a user ID with spaces around it, or a number, still gives the chat ID", async () => {
+  for (const [userId, chatId] of [["10 ", "f"], [" 1a", "19"], [16, "15"]]) {
+    FakeWebSocket.instances = [];
+    const initMessage = JSON.stringify({
+      event_name: "init", payload: {}, token: "client-token",
+      auth: { user_id: userId, auth_token: "auth-token", device_id: "device-id" }
+    });
+    const exporting = exportHistory({ initMessage, WebSocketCtor: FakeWebSocket }).catch(() => {});
+    await Promise.resolve();
+    const socket = FakeWebSocket.instances[0];
+    for (const event_name of ["init", "chat_screen", "application_started", "app_foreground"]) {
+      socket.emit({ event_name, token: "server", payload: {} });
+    }
+    assert.equal(socket.sent.at(-1).event_name, "history", String(userId));
+    assert.equal(socket.sent.at(-1).payload.chat_id, chatId, String(userId));
+    socket.close();
+    await exporting;
+  }
 });
 
 // A parse error would quote the message, sign-in values included.

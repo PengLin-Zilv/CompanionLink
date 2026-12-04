@@ -140,7 +140,8 @@ Every error the extension shows ends with a code in square brackets, such as
 `[GEM-TOKEN]`. The code names the platform and the check that failed, so one pasted
 message says which step stopped the export, even where several checks share the same
 words. A code never contains data, and neither does a message: the only value ever
-filled in is an HTTP status. Versions up to 0.5.0 show messages without codes.
+filled in is an HTTP status from 100 to 599, and anything else shows as "unknown".
+Versions up to 0.5.0 show messages without codes.
 
 The first part of a code says where the check runs: `FORM` for the extension window's
 own checks before an export starts, then `REP` (Replika), `KIN` (Kindroid), `CLA`
@@ -157,9 +158,12 @@ The Cause column gives the likely cause:
 | Either | The participant's state or a site change. If it repeats after the participant has done what the message says, treat it as Site. |
 | Bug | Should not happen. Open an issue as [CONTRIBUTING](../CONTRIBUTING.md#reporting-a-broken-export) describes. |
 
-A message that suggests a fix ends with "If this repeats while you are signed in, send
-this message to the research team." (for Kindroid and the window's own checks, "If this
-repeats, ..."), so a participant tries the fix once and then reports it.
+A message that suggests a fix or asks for a retry ends with a line that says what to do
+if it repeats, so a participant tries once more and then reports it. After a sign-in or a
+refresh, the line is "If this repeats while you are signed in, send this message to the
+research team."; after any other fix or a plain retry, "If this repeats, send this
+message to the research team." A rate limit has neither: the message says how long to
+wait, and waiting works.
 
 `extension/errors.js` holds every code and its message. The tables below list the codes
 in the same order, and `tests/errorCodes.test.js` fails if the two differ.
@@ -229,18 +233,27 @@ Kindroid's API documentation.
 ### Claude Codes
 
 Requests run in the participant's claude.ai tab: first `/api/organizations`, then the
-chat in each organization in turn.
+chat in each organization in turn. A failed organization list has a `CLA-ORGS-` code and
+a failed chat request a plain `CLA-` one. A 403 or any other 4xx but 401 and 429 for the
+chat is that organization saying no, so the next one is asked.
 
 | Code | Check | Cause | What to inspect |
 | --- | --- | --- | --- |
 | `CLA-TAB` | Chrome could not run the extension's function in the tab, or it returned nothing usable | Participant | A tab that was closed, reloading or showing an error page. If it repeats after a refresh, errors for CompanionLink in `chrome://extensions`. |
-| `CLA-NETWORK` | No response, or none within 60 seconds | Temporary | The participant's connection. |
-| `CLA-JSON` | A response is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
-| `CLA-401`, `CLA-403` | HTTP 401 or 403 for the organization list, or 401 for the chat | Participant | Whether the participant is signed in. If it repeats while signed in, how claude.ai now signs requests. |
-| `CLA-429` | HTTP 429 | Temporary | How many exports were run in a row. |
-| `CLA-HTTP` | Any other failed status for the organization list, or a 5xx for the chat | Temporary | The status in the message: a 5xx is Claude failing and passes; any other status that repeats means a changed request. |
+| `CLA-ORGS-NETWORK` | No response to the organization list, or none within 60 seconds | Temporary | The participant's connection. |
+| `CLA-ORGS-JSON` | The organization list is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
+| `CLA-ORGS-401`, `CLA-ORGS-403` | HTTP 401 or 403 for the organization list | Participant | Whether the participant is signed in. If it repeats while signed in, how claude.ai now signs requests. |
+| `CLA-ORGS-429` | HTTP 429 for the organization list | Temporary | How many exports were run in a row. |
+| `CLA-ORGS-5XX` | HTTP 500 or above for the organization list | Temporary | Whether Claude is down. |
+| `CLA-ORGS-HTTP` | Any other failed status for the organization list, shown in the message | Site | The status: one that repeats means the request changed. |
 | `CLA-ORGS` | The organization list is not a list of objects with a `uuid` | Site | The `/api/organizations` response. |
 | `CLA-ORGS-EMPTY` | The organization list is empty | Either | Whether the participant is signed in: a signed-in account always has one. |
+| `CLA-NETWORK` | No response to a chat request, or none within 60 seconds | Temporary | The participant's connection. |
+| `CLA-JSON` | A chat response is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
+| `CLA-401` | HTTP 401 for a chat request, just after the organization list was read | Either | Whether the participant signed out during the export. If it repeats while signed in, how the chat request is signed. |
+| `CLA-429` | HTTP 429 for a chat request | Temporary | How many exports were run in a row. |
+| `CLA-5XX` | HTTP 500 or above for a chat request | Temporary | Whether Claude is down. |
+| `CLA-HTTP` | A failed status for a chat request that is neither a 4xx nor a 5xx, shown in the message | Site | The status, such as a redirect: the chat request changed. |
 | `CLA-ORG` | No organization has the chat | Either | Whether the participant is signed in to the study account and the chat still exists. If it opens in Claude, the chat request's address. |
 | `CLA-CHAT` | The chat's `uuid` does not match, or it has no `chat_messages` list | Site | The chat response. |
 | `CLA-LEAF` | A chat with messages has no `current_leaf_message_uuid` | Site | The chat response. |
@@ -254,27 +267,34 @@ chat in each organization in turn.
 
 One function in the participant's chatgpt.com tab reads the access token from
 `/api/auth/session`, then pages through `/backend-api/conversations/` and the chat's ID.
-A failed request has the same code at either request, except for `GPT-SESSION-HTTP` and
-`GPT-HTTP`, which name the request whose status was unexpected.
+A failed session request has a `GPT-SESSION-` code and a failed chat request a plain
+`GPT-` one.
 
 | Code | Check | Cause | What to inspect |
 | --- | --- | --- | --- |
 | `GPT-TAB` | Chrome could not run the extension's function in the tab, or it returned nothing usable | Participant | A tab that was closed, reloading or showing an error page. If it repeats after a refresh, errors for CompanionLink in `chrome://extensions`. |
-| `GPT-NETWORK` | No response, or none within 60 seconds | Temporary | The participant's connection. |
-| `GPT-JSON` | A response is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
-| `GPT-401`, `GPT-403` | HTTP 401 or 403 | Participant | Whether the participant is signed in. If it repeats while signed in, how the requests send the session and the token. |
-| `GPT-429` | HTTP 429 | Temporary | How many exports were run in a row. |
-| `GPT-SESSION-HTTP` | Any other failed status for the session | Temporary | The status in the message: a 5xx passes; any other status that repeats means the session request changed. |
+| `GPT-SESSION-NETWORK` | No response to the session request, or none within 60 seconds | Temporary | The participant's connection. |
+| `GPT-SESSION-JSON` | The session response is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
+| `GPT-SESSION-401`, `GPT-SESSION-403` | HTTP 401 or 403 for the session | Participant | Whether the participant is signed in. If it repeats while signed in, how the session request is sent. |
+| `GPT-SESSION-429` | HTTP 429 for the session | Temporary | How many exports were run in a row. |
+| `GPT-SESSION-5XX` | HTTP 500 or above for the session | Temporary | Whether ChatGPT is down. |
+| `GPT-SESSION-HTTP` | Any other failed status for the session, shown in the message | Site | The status: one that repeats means the session request changed. |
 | `GPT-SESSION` | The session has no access token | Either | Whether the participant is signed in: a signed-out session has none. If signed in, where the session response keeps the token. |
+| `GPT-NETWORK` | No response to a chat request, or none within 60 seconds | Temporary | The participant's connection. |
+| `GPT-JSON` | A chat response is not JSON, such as a check page | Either | Whether the tab shows a check or error page. |
+| `GPT-401`, `GPT-403` | HTTP 401 or 403 for a chat request, after the session gave a token | Either | Whether the participant signed out during the export. If it repeats while signed in, how the chat requests send the token. |
 | `GPT-404` | HTTP 404 for the chat's newest page | Either | Whether the chat exists in the account the participant is signed in to. If it opens in ChatGPT, the chat request's address. |
-| `GPT-HTTP` | Any other failed status for the chat, including a 404 for an older page | Temporary | The status in the message: a 5xx passes; any other status that repeats, or a 404 for an older page, means the chat or paging request changed. |
+| `GPT-429` | HTTP 429 for a chat request | Temporary | How many exports were run in a row. |
+| `GPT-5XX` | HTTP 500 or above for a chat request | Temporary | Whether ChatGPT is down. |
+| `GPT-HTTP` | Any other failed status for a chat request, including a 404 for an older page, shown in the message | Site | The status: one that repeats, or a 404 for an older page, means the chat or paging request changed. |
 | `GPT-PAGE` | A page has no `messages` list or no `page_info.has_previous_page` | Site | The page's fields. |
 | `GPT-CHAT` | The newest page's `conversation_id` is not the chat's | Site | The page's fields. |
 | `GPT-NODE` | The newest page has messages but no `current_node` | Site | The page's fields. |
 | `GPT-NODE-LAST` | `current_node` is not the newest message on the newest page | Participant | Whether ChatGPT was still replying. If it repeats on a finished chat, how the response marks the newest message. |
 | `GPT-EMPTY` | The newest page has no messages and no older page | Site | The page's fields. |
 | `GPT-OLDER-EMPTY` | An older page that was promised has no messages | Site | The paging cursor. |
-| `GPT-MESSAGE-ID` | A message has no ID, or one already seen | Site | Message IDs across pages. |
+| `GPT-MESSAGE-ID` | A message has no ID | Site | The message fields. |
+| `GPT-REPEAT` | A message has an ID already seen, on its page or a newer one | Site | Message IDs across pages: overlapping pages mean the paging cursor changed. |
 | `GPT-ROLE` | A message has no `author.role` | Site | The message fields. |
 | `GPT-TYPE` | A message has no `content.content_type` | Site | The message fields. |
 | `GPT-TIME` | A message that could be a row has no `create_time` between 2020 and 2100 in seconds | Site | The message's `create_time`, and its unit. |
@@ -300,7 +320,8 @@ from its scripts, then sends the page's own chat-history request (`batchexecute`
 | `GEM-400` | HTTP 400 | Either | Most likely a stale token, which a refresh renews. If it repeats after a refresh, the request's fields against the page's own. |
 | `GEM-401`, `GEM-403` | HTTP 401 or 403 | Participant | Whether the participant is signed in. |
 | `GEM-429` | HTTP 429 | Temporary | How many exports were run in a row. |
-| `GEM-HTTP` | Any other failed status | Temporary | The status in the message: a 5xx passes; any other status that repeats means the request changed. |
+| `GEM-5XX` | HTTP 500 or above | Temporary | Whether Gemini is down. |
+| `GEM-HTTP` | Any other failed status, shown in the message | Site | The status: one that repeats means the request changed. |
 | `GEM-GUARD` | A response does not start with the `)]}'` guard line, as for a check page | Either | Whether the tab shows a check or sign-in page. |
 | `GEM-ROW` | The response has no `wrb.fr` row for `hNvQHb` with a payload | Site | The response's rows. |
 | `GEM-PAYLOAD` | The row's payload is not JSON | Site | The row's payload. |
@@ -312,7 +333,8 @@ from its scripts, then sends the page's own chat-history request (`batchexecute`
 | `GEM-CHAIN` | A turn does not name the one before it, across pages too | Site | Paging: a gap, an overlap or a repeated page. |
 | `GEM-TIME` | A turn's time is missing or not between 2020 and 2100 | Site | The turn's time. |
 | `GEM-ORDER` | A turn is newer than the turn after it | Site | The order of turns. |
-| `GEM-TEXT` | A turn in the dates has no prompt text, or no reply text in the draft on screen | Site | The turn's prompt and drafts. |
+| `GEM-PROMPT` | A turn in the dates has no prompt text | Site | The turn's prompt. |
+| `GEM-REPLY` | A turn in the dates has no draft on screen with reply text | Site | The turn's drafts, and the ID of the one on screen. |
 | `GEM-NOT-FINISHED` | The chat's newest reply is not marked finished, or has no words | Participant | Whether Gemini was still replying. If it repeats on a finished chat, how the turn marks a finished reply. |
 | `GEM-UNSUPPORTED` | A reply has no words, or has a card | Site | The reply: a new kind may need exporting. |
 | `GEM-END` | The last page does not end at the chat's first turn | Site | The paging cursor. |

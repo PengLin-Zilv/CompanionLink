@@ -8,24 +8,32 @@
 // docs/technical-notes.md lists every code in this order, with its likely cause;
 // tests/errorCodes.test.js keeps the two in step.
 
-// A message that suggests a fix also says what to do when the fix does not work, so a
-// website change does not send participants round in circles.
+// A message that asks for a retry or suggests a fix also says what to do when that does
+// not work, so a website change does not send participants round in circles. Only a
+// rate limit, which says when to try again, goes without. The signed-in line is for
+// messages that suggest signing in or refreshing the page; any other fix gets the plain
+// one, since signing in has nothing to do with it.
 const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
-// For Kindroid, read with an API key, and the window's own checks, where signing in
-// means nothing.
 const REPEATS = "If this repeats, send this message to the research team.";
 
 const signIn = (app) => `Sign in to ${app} in this tab, refresh the page, then try again. ${SIGNED_IN}`;
 const tabError = (app) => `Could not read the ${app} tab. Refresh it, then try again. ${SIGNED_IN}`;
 const unreadable = (app) =>
   `Could not read from ${app}. Check your connection, refresh the ${app} page, then try again. ${SIGNED_IN}`;
+// A page that is not the data asked for is most often a check that the visitor is human.
+const checkPage = (app) =>
+  `${app} showed a page CompanionLink cannot read, such as a check that you are human. Refresh the ${app} page, complete any check it shows, then try again. ${SIGNED_IN}`;
 const limited = (app) => `${app} is limiting requests. Wait a few minutes, then try again.`;
-const returned = (app, what) => `${app} returned ${what}. Please try again.`;
+const down = (app) => `${app} is not responding. Please try again later. ${REPEATS}`;
+const returned = (app, what) => `${app} returned ${what}. Please try again. ${REPEATS}`;
 const httpError = (app) => returned(app, "an error (HTTP {status})");
 const unsupported = (app) =>
-  `${app} returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.`;
+  `${app} returned a kind of message CompanionLink cannot export yet. Please send this message to the research team.`;
+const notFinished = (app, retry, then) =>
+  `${app} has not finished its last reply in this chat. Wait for it to finish, or ${retry} if it stopped, then ${then}. ${REPEATS}`;
 const internal = (app) =>
   `Something went wrong while exporting from ${app}. Refresh the ${app} page, then try again. ${SIGNED_IN}`;
+const timedOut = `Replika response timed out. Please try again. ${REPEATS}`;
 
 export const ERROR_CODES = Object.freeze([
   ["FORM-PAGE", `Open Replika, a one-to-one Kindroid chat, a Claude chat, a ChatGPT chat or a Gemini chat in this tab, then click the extension again. ${REPEATS}`],
@@ -40,34 +48,34 @@ export const ERROR_CODES = Object.freeze([
   ["FORM-KEY", `Paste your Kindroid API key. It starts with kn_. ${REPEATS}`],
   ["FORM-INTERNAL", `Something went wrong before the export started. Close this window, open CompanionLink again and try again. ${REPEATS}`],
 
-  ["REP-TAB", "No active Replika tab found."],
-  ["REP-PAGE", `Open Replika in the active tab before exporting. ${SIGNED_IN}`],
+  ["REP-TAB", `Could not find the Replika tab. Click on the Replika page, then try again. ${REPEATS}`],
+  ["REP-PAGE", `Open Replika in the active tab before exporting. ${REPEATS}`],
   ["REP-BRIDGE", `Could not reach the Replika page. Refresh it, wait until your chat appears, then try again. ${SIGNED_IN}`],
   ["REP-INIT", `Replika session was not captured. Refresh the Replika tab, then try again. ${SIGNED_IN}`],
   ["REP-INIT-FORMAT", `Replika session could not be read. Refresh the Replika tab, then try again. ${SIGNED_IN}`],
   ["REP-USER-ID", "CompanionLink cannot read this Replika account's session yet. Please send this message to the research team."],
-  ["REP-WEBSOCKET", "WebSocket is not available in this browser."],
-  ["REP-TIMEOUT-OPEN", "Replika response timed out. Please try again."],
-  ["REP-TIMEOUT-INIT", "Replika response timed out. Please try again."],
-  ["REP-TIMEOUT-CHAT-SCREEN", "Replika response timed out. Please try again."],
-  ["REP-TIMEOUT-APP-STARTED", "Replika response timed out. Please try again."],
-  ["REP-TIMEOUT-APP-FOREGROUND", "Replika response timed out. Please try again."],
-  ["REP-TIMEOUT-HISTORY", "Replika response timed out. Please try again."],
+  ["REP-WEBSOCKET", `This browser cannot connect to Replika. Use an up-to-date Google Chrome, then try again. ${REPEATS}`],
+  ["REP-TIMEOUT-OPEN", timedOut],
+  ["REP-TIMEOUT-INIT", timedOut],
+  ["REP-TIMEOUT-CHAT-SCREEN", timedOut],
+  ["REP-TIMEOUT-APP-STARTED", timedOut],
+  ["REP-TIMEOUT-APP-FOREGROUND", timedOut],
+  ["REP-TIMEOUT-HISTORY", timedOut],
   ["REP-ERROR-SETUP", `Replika returned an error. Refresh the Replika page, then try again. ${SIGNED_IN}`],
   ["REP-ERROR-HISTORY", `Replika returned an error. Refresh the Replika page, then try again. ${SIGNED_IN}`],
-  ["REP-HISTORY", "Replika returned invalid chat history. Please try again."],
-  ["REP-MESSAGE", "Replika returned an invalid chat message. Please try again."],
-  ["REP-SOCKET", "Replika v17 WebSocket connection failed. Please try again."],
-  ["REP-CLOSED", "Replika connection closed before export completed. Please try again."],
+  ["REP-HISTORY", returned("Replika", "invalid chat history")],
+  ["REP-MESSAGE", returned("Replika", "an invalid chat message")],
+  ["REP-SOCKET", `Could not connect to Replika. Check your connection, then try again. ${REPEATS}`],
+  ["REP-CLOSED", `Replika connection closed before export completed. Please try again. ${REPEATS}`],
   ["REP-INTERNAL", internal("Replika")],
 
   ["KIN-NETWORK", `Could not reach Kindroid. Check your connection and try again. ${REPEATS}`],
-  ["KIN-TIMEOUT", "Kindroid did not respond in time. Please try again."],
+  ["KIN-TIMEOUT", `Kindroid did not respond in time. Please try again. ${REPEATS}`],
   ["KIN-400", `Kindroid could not find this chat. Open the chat you want to export and try again. ${REPEATS}`],
   ["KIN-401", `Kindroid did not accept this API key. If you regenerated it, copy the new key. ${REPEATS}`],
-  ["KIN-403", "Kindroid did not allow access to this chat."],
+  ["KIN-403", `Kindroid did not allow access to this chat. Copy the API key from the Kindroid account that has this chat, then try again. ${REPEATS}`],
   ["KIN-429", "Kindroid is limiting requests. Wait a minute and try again; if it keeps failing, try again tomorrow."],
-  ["KIN-5XX", "Kindroid is not responding. Please try again later."],
+  ["KIN-5XX", down("Kindroid")],
   ["KIN-HTTP", httpError("Kindroid")],
   ["KIN-JSON", returned("Kindroid", "an unreadable response")],
   ["KIN-RESPONSE", returned("Kindroid", "an unexpected response")],
@@ -75,45 +83,63 @@ export const ERROR_CODES = Object.freeze([
   ["KIN-MESSAGE", returned("Kindroid", "an invalid chat message")],
   ["KIN-ORDER", returned("Kindroid", "messages out of order")],
   ["KIN-BEFORE-FROM", returned("Kindroid", "a message outside the requested dates")],
-  ["KIN-REPEAT", "Kindroid kept returning the same messages. Please try again."],
+  ["KIN-REPEAT", `Kindroid kept returning the same messages. Please try again. ${REPEATS}`],
   ["KIN-INTERNAL", `Something went wrong while exporting from Kindroid. Paste your key and try again. ${REPEATS}`],
 
   ["CLA-TAB", tabError("Claude")],
-  ["CLA-NETWORK", unreadable("Claude")],
-  ["CLA-JSON", unreadable("Claude")],
-  ["CLA-401", signIn("Claude")],
-  ["CLA-403", signIn("Claude")],
-  ["CLA-429", limited("Claude")],
-  ["CLA-HTTP", httpError("Claude")],
+  // The organization list, asked first.
+  ["CLA-ORGS-NETWORK", unreadable("Claude")],
+  ["CLA-ORGS-JSON", checkPage("Claude")],
+  ["CLA-ORGS-401", signIn("Claude")],
+  ["CLA-ORGS-403", signIn("Claude")],
+  ["CLA-ORGS-429", limited("Claude")],
+  ["CLA-ORGS-5XX", down("Claude")],
+  ["CLA-ORGS-HTTP", httpError("Claude")],
   ["CLA-ORGS", returned("Claude", "an unexpected response")],
   ["CLA-ORGS-EMPTY", signIn("Claude")],
-  ["CLA-ORG", `Claude could not find this chat. Open it again from Claude's sidebar, then try again. ${SIGNED_IN}`],
+  // The chat, asked in each organization. Any other 4xx is that organization saying no.
+  ["CLA-NETWORK", unreadable("Claude")],
+  ["CLA-JSON", checkPage("Claude")],
+  ["CLA-401", signIn("Claude")],
+  ["CLA-429", limited("Claude")],
+  ["CLA-5XX", down("Claude")],
+  ["CLA-HTTP", httpError("Claude")],
+  ["CLA-ORG", `Claude could not find this chat. Open it again from Claude's sidebar, then try again. ${REPEATS}`],
   ["CLA-CHAT", returned("Claude", "an unexpected response")],
   ["CLA-LEAF", returned("Claude", "an incomplete chat")],
-  ["CLA-NOT-FINISHED", `Claude has not finished its last reply in this chat. Wait for it to finish, or click Retry in Claude if it stopped, then try again. ${SIGNED_IN}`],
+  ["CLA-NOT-FINISHED", notFinished("Claude", "click Retry in Claude", "try again")],
   ["CLA-BRANCH", returned("Claude", "an incomplete chat")],
   ["CLA-TIME", returned("Claude", "an invalid chat message")],
   ["CLA-MESSAGE", returned("Claude", "an invalid chat message")],
   ["CLA-INTERNAL", internal("Claude")],
 
   ["GPT-TAB", tabError("ChatGPT")],
-  // The session and chat requests share these; the HTTP codes name the request.
-  ["GPT-NETWORK", unreadable("ChatGPT")],
-  ["GPT-JSON", unreadable("ChatGPT")],
-  ["GPT-401", signIn("ChatGPT")],
-  ["GPT-403", signIn("ChatGPT")],
-  ["GPT-429", limited("ChatGPT")],
+  // The session, asked first for the access token.
+  ["GPT-SESSION-NETWORK", unreadable("ChatGPT")],
+  ["GPT-SESSION-JSON", checkPage("ChatGPT")],
+  ["GPT-SESSION-401", signIn("ChatGPT")],
+  ["GPT-SESSION-403", signIn("ChatGPT")],
+  ["GPT-SESSION-429", limited("ChatGPT")],
+  ["GPT-SESSION-5XX", down("ChatGPT")],
   ["GPT-SESSION-HTTP", httpError("ChatGPT")],
   ["GPT-SESSION", signIn("ChatGPT")],
-  ["GPT-404", `ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again. ${SIGNED_IN}`],
+  // The chat's pages, asked with that token.
+  ["GPT-NETWORK", unreadable("ChatGPT")],
+  ["GPT-JSON", checkPage("ChatGPT")],
+  ["GPT-401", signIn("ChatGPT")],
+  ["GPT-403", signIn("ChatGPT")],
+  ["GPT-404", `ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again. ${REPEATS}`],
+  ["GPT-429", limited("ChatGPT")],
+  ["GPT-5XX", down("ChatGPT")],
   ["GPT-HTTP", httpError("ChatGPT")],
   ["GPT-PAGE", returned("ChatGPT", "an unexpected response")],
   ["GPT-CHAT", returned("ChatGPT", "an unexpected response")],
   ["GPT-NODE", returned("ChatGPT", "an unexpected response")],
-  ["GPT-NODE-LAST", `ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. ${SIGNED_IN}`],
+  ["GPT-NODE-LAST", notFinished("ChatGPT", "click Try again on the reply", "export again")],
   ["GPT-EMPTY", returned("ChatGPT", "an unexpected response")],
   ["GPT-OLDER-EMPTY", returned("ChatGPT", "an incomplete chat")],
   ["GPT-MESSAGE-ID", returned("ChatGPT", "an incomplete chat")],
+  ["GPT-REPEAT", returned("ChatGPT", "an incomplete chat")],
   ["GPT-ROLE", returned("ChatGPT", "an invalid chat message")],
   ["GPT-TYPE", returned("ChatGPT", "an invalid chat message")],
   ["GPT-TIME", returned("ChatGPT", "an invalid chat message")],
@@ -121,7 +147,7 @@ export const ERROR_CODES = Object.freeze([
   ["GPT-TRANSCRIPT", returned("ChatGPT", "an invalid chat message")],
   ["GPT-PART-UNSUPPORTED", unsupported("ChatGPT")],
   ["GPT-UNSUPPORTED", unsupported("ChatGPT")],
-  ["GPT-IN-PROGRESS", `ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. ${SIGNED_IN}`],
+  ["GPT-IN-PROGRESS", notFinished("ChatGPT", "click Try again on the reply", "export again")],
   ["GPT-INTERNAL", internal("ChatGPT")],
 
   ["GEM-TAB", tabError("Gemini")],
@@ -132,8 +158,9 @@ export const ERROR_CODES = Object.freeze([
   ["GEM-401", signIn("Gemini")],
   ["GEM-403", signIn("Gemini")],
   ["GEM-429", limited("Gemini")],
+  ["GEM-5XX", down("Gemini")],
   ["GEM-HTTP", httpError("Gemini")],
-  ["GEM-GUARD", unreadable("Gemini")],
+  ["GEM-GUARD", checkPage("Gemini")],
   ["GEM-ROW", returned("Gemini", "an unexpected response")],
   ["GEM-PAYLOAD", returned("Gemini", "an unexpected response")],
   ["GEM-TURNS", returned("Gemini", "an unexpected response")],
@@ -144,8 +171,9 @@ export const ERROR_CODES = Object.freeze([
   ["GEM-CHAIN", returned("Gemini", "an incomplete chat")],
   ["GEM-TIME", returned("Gemini", "an invalid chat message")],
   ["GEM-ORDER", returned("Gemini", "an unexpected response")],
-  ["GEM-TEXT", returned("Gemini", "an invalid chat message")],
-  ["GEM-NOT-FINISHED", `Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again. ${SIGNED_IN}`],
+  ["GEM-PROMPT", returned("Gemini", "an invalid chat message")],
+  ["GEM-REPLY", returned("Gemini", "an invalid chat message")],
+  ["GEM-NOT-FINISHED", notFinished("Gemini", "regenerate the reply", "export again")],
   ["GEM-UNSUPPORTED", unsupported("Gemini")],
   ["GEM-END", returned("Gemini", "an incomplete chat")],
   ["GEM-INTERNAL", internal("Gemini")]
@@ -163,8 +191,9 @@ export class ExportError extends Error {
   constructor(code, { status } = {}) {
     const text = MESSAGES.get(code);
     if (text === undefined) throw new TypeError("Unknown error code.");
-    // Only an integer, so nothing else can reach the message this way.
-    super(`${text.replace("{status}", Number.isInteger(status) ? String(status) : "unknown")} [${code}]`);
+    // Only an HTTP status, so nothing else can reach the message this way.
+    const shown = Number.isInteger(status) && status >= 100 && status <= 599 ? String(status) : "unknown";
+    super(`${text.replace("{status}", shown)} [${code}]`);
     this.name = "ExportError";
     this.code = code;
     if (status !== undefined) this.status = status;

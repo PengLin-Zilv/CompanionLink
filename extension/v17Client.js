@@ -219,10 +219,12 @@ function readAuth(initMessage) {
 }
 
 // BigInt's error for a user ID that is not hex would quote the ID, which is the
-// account's, so it is checked first.
+// account's, so it is checked first. As BigInt did, surrounding spaces and a number are
+// accepted.
 function deriveChatId(userId) {
-  if (typeof userId !== "string" || !/^[0-9a-f]+$/i.test(userId)) {
+  const hex = String(userId).trim();
+  if (!/^[0-9a-f]+$/i.test(hex)) {
     throw new ExportError("REP-USER-ID");
   }
-  return (BigInt(`0x${userId}`) - 1n).toString(16);
+  return (BigInt(`0x${hex}`) - 1n).toString(16);
 }

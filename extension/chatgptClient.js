@@ -78,18 +78,26 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
       return error?.name === "SyntaxError" ? { status: response.status, notJson: true } : { status: 0 };
     }
   };
-  // Signed out, slowed down, unreachable or a check page read the same at both requests;
-  // any other status names the request, since it most likely means that endpoint changed.
-  const failures = { 0: "GPT-NETWORK", 401: "GPT-401", 403: "GPT-403", 429: "GPT-429" };
-  const failure = ({ status, notJson }, httpCode) =>
-    status < 200 || status >= 300 ? { error: failures[status] ?? httpCode, status }
-      : notJson ? { error: "GPT-JSON" } : null;
+  // A failed request's code, by request and status: 0 is no response or a timeout, json a
+  // page that is not JSON, down a 5xx and other any other status. Each request has its
+  // own: a 401 for the chat, with a token the session just gave, is not a sign-out.
+  const sessionCodes = {
+    0: "GPT-SESSION-NETWORK", 401: "GPT-SESSION-401", 403: "GPT-SESSION-403", 429: "GPT-SESSION-429",
+    json: "GPT-SESSION-JSON", down: "GPT-SESSION-5XX", other: "GPT-SESSION-HTTP"
+  };
+  const chatCodes = {
+    0: "GPT-NETWORK", 401: "GPT-401", 403: "GPT-403", 429: "GPT-429",
+    json: "GPT-JSON", down: "GPT-5XX", other: "GPT-HTTP"
+  };
+  const failure = ({ status, notJson }, codes) =>
+    status < 200 || status >= 300 ? { error: codes[status] ?? (status >= 500 ? codes.down : codes.other), status }
+      : notJson ? { error: codes.json } : null;
 
   // Only accessToken is read. The rest of the session, the account's details and its
   // other token, goes unread with the response.
   const session = await getJson("https://chatgpt.com/api/auth/session")
     .then(({ status, notJson, body }) => ({ status, notJson, token: body?.accessToken }));
-  const sessionFailure = failure(session, "GPT-SESSION-HTTP");
+  const sessionFailure = failure(session, sessionCodes);
   if (sessionFailure) return sessionFailure;
   if (typeof session.token !== "string" || session.token === "") return { error: "GPT-SESSION" };
   const headers = { Authorization: `Bearer ${session.token}` };
@@ -104,7 +112,7 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
     // Only the first request names the chat. A 404 on an older page would point to a
     // changed paging endpoint, so it keeps its status as any other.
     if (response.status === 404 && first) return { error: "GPT-404" };
-    const pageFailure = failure(response, "GPT-HTTP");
+    const pageFailure = failure(response, chatCodes);
     if (pageFailure) return pageFailure;
     const messages = page?.messages;
     if (!Array.isArray(messages) || typeof page.page_info?.has_previous_page !== "boolean") return { error: "GPT-PAGE" };
@@ -126,8 +134,9 @@ async function readChatInPage(conversationId, startMs, endMs, timeoutMs) {
     let oldestCandidateMs = null;
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       const message = messages[index];
+      if (typeof message?.id !== "string" || message.id === "") return { error: "GPT-MESSAGE-ID" };
       // A repeated id would mean a duplicate row, or a cursor that never moves.
-      if (typeof message?.id !== "string" || message.id === "" || seen.has(message.id)) return { error: "GPT-MESSAGE-ID" };
+      if (seen.has(message.id)) return { error: "GPT-REPEAT" };
       seen.add(message.id);
       const role = message.author?.role;
       if (typeof role !== "string") return { error: "GPT-ROLE" };

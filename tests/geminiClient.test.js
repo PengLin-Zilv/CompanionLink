@@ -176,17 +176,20 @@ const exportChat = (accountPath = "") =>
 
 // Each message ends with its check's code; one wording can come with several codes.
 const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
+const REPEATS = "If this repeats, send this message to the research team.";
 const coded = (text, code) => `${text} [${code}]`;
 const SIGN_IN = (code) => coded(`Sign in to Gemini in this tab, refresh the page, then try again. ${SIGNED_IN}`, code);
 const RATE_LIMIT = coded("Gemini is limiting requests. Wait a few minutes, then try again.", "GEM-429");
 const UNREADABLE = (code) =>
   coded(`Could not read from Gemini. Check your connection, refresh the Gemini page, then try again. ${SIGNED_IN}`, code);
-const http = (status) => coded(`Gemini returned an error (HTTP ${status}). Please try again.`, "GEM-HTTP");
-const NOT_FINISHED = coded(`Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again. ${SIGNED_IN}`, "GEM-NOT-FINISHED");
-const UNEXPECTED = (code) => coded("Gemini returned an unexpected response. Please try again.", code);
-const INCOMPLETE = (code) => coded("Gemini returned an incomplete chat. Please try again.", code);
-const INVALID = (code) => coded("Gemini returned an invalid chat message. Please try again.", code);
-const UNSUPPORTED = coded("Gemini returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.", "GEM-UNSUPPORTED");
+const http = (status) => coded(`Gemini returned an error (HTTP ${status}). Please try again. ${REPEATS}`, "GEM-HTTP");
+const DOWN = coded(`Gemini is not responding. Please try again later. ${REPEATS}`, "GEM-5XX");
+const CHECK_PAGE = coded(`Gemini showed a page CompanionLink cannot read, such as a check that you are human. Refresh the Gemini page, complete any check it shows, then try again. ${SIGNED_IN}`, "GEM-GUARD");
+const NOT_FINISHED = coded(`Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again. ${REPEATS}`, "GEM-NOT-FINISHED");
+const UNEXPECTED = (code) => coded(`Gemini returned an unexpected response. Please try again. ${REPEATS}`, code);
+const INCOMPLETE = (code) => coded(`Gemini returned an incomplete chat. Please try again. ${REPEATS}`, code);
+const INVALID = (code) => coded(`Gemini returned an invalid chat message. Please try again. ${REPEATS}`, code);
+const UNSUPPORTED = coded("Gemini returned a kind of message CompanionLink cannot export yet. Please send this message to the research team.", "GEM-UNSUPPORTED");
 const TAB = (code) => coded(`Could not read the Gemini tab. Refresh it, then try again. ${SIGNED_IN}`, code);
 
 test("only a gemini.google.com chat page is accepted, with its id and account path lowercased", () => {
@@ -420,20 +423,20 @@ for (const [name, routes, message] of [
   ["a numeric cursor", onePage(TURNS, 5), UNEXPECTED("GEM-CURSOR")],
   ["a turn of another chat", onePage(edited(4, (x) => { x[0][0] = "c_fedcba9876543210"; })), UNEXPECTED("GEM-CHAT")],
   ["a turn without a turn id", onePage(changed(4, (x) => { x[0].length = 1; })), INVALID("GEM-TURN-ID")],
-  ["a prompt that is a number", onePage(edited(4, (x) => { x[2][0][0] = 42; })), INVALID("GEM-TEXT")],
-  ["a null prompt", onePage(edited(4, (x) => { x[2][0][0] = null; })), INVALID("GEM-TEXT")],
-  ["drafts that are not a list", onePage(edited(4, (x) => { x[3][0] = "x"; })), INVALID("GEM-TEXT")],
-  ["a shown id that names no draft", onePage(changed(4, (x) => { x[3][3] = "rc_missing"; })), INVALID("GEM-TEXT")],
+  ["a prompt that is a number", onePage(edited(4, (x) => { x[2][0][0] = 42; })), INVALID("GEM-PROMPT")],
+  ["a null prompt", onePage(edited(4, (x) => { x[2][0][0] = null; })), INVALID("GEM-PROMPT")],
+  ["drafts that are not a list", onePage(edited(4, (x) => { x[3][0] = "x"; })), INVALID("GEM-REPLY")],
+  ["a shown id that names no draft", onePage(changed(4, (x) => { x[3][3] = "rc_missing"; })), INVALID("GEM-REPLY")],
   // A null id would otherwise match a draft without one.
-  ["a shown id that is not a string", onePage(changed(4, (x) => { x[3][0][0][0] = null; x[3][3] = null; })), INVALID("GEM-TEXT")],
-  ["reply text that is a number", onePage(edited(4, withText(42))), INVALID("GEM-TEXT")]
+  ["a shown id that is not a string", onePage(changed(4, (x) => { x[3][0][0][0] = null; x[3][3] = null; })), INVALID("GEM-REPLY")],
+  ["reply text that is a number", onePage(edited(4, withText(42))), INVALID("GEM-REPLY")]
 ]) {
   test(`stops with an error on ${name}`, async (t) => {
     stubTab(t, routes);
     await assert.rejects(exportChat(), (error) => {
       assert.equal(error.message, message);
       // The wording reads as a retry; only the code tells the checks apart.
-      assert.match(error.message, /^Gemini returned an? [a-z ]+\. Please try again\. \[GEM-[A-Z-]+\]$/);
+      assert.match(error.message, /^Gemini returned an? [a-z ]+\. Please try again\. If this repeats, send this message to the research team\. \[GEM-[A-Z-]+\]$/);
       return true;
     });
   });
@@ -455,10 +458,11 @@ test("a request that fails, first or older, stops the export at once", async (t)
     [403, SIGN_IN("GEM-403")],
     [429, RATE_LIMIT],
     [404, http(404)],
-    [500, http(500)],
+    [500, DOWN],
+    [503, DOWN],
     ["throw", UNREADABLE("GEM-NETWORK")],
     // A check page answers 200 without the guard line.
-    ["html", UNREADABLE("GEM-GUARD")]
+    ["html", CHECK_PAGE]
   ]) {
     let tab = stubTab(t, { first: status });
     await assert.rejects(exportChat(), { message }, `first ${status}`);

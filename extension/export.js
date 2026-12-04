@@ -191,10 +191,16 @@ function showStatus(message) {
   statusText.textContent = message;
 }
 
+// The code at the end goes in a span that does not wrap, so a narrow window never splits
+// it at its hyphen; the text, and so what a participant copies, stays the same.
 function showError(message) {
   progressText.textContent = "";
   statusText.dataset.tone = "error";
-  statusText.textContent = message;
+  const at = message.lastIndexOf(" [");
+  const code = document.createElement("span");
+  code.className = "code";
+  code.textContent = message.slice(at + 1);
+  statusText.replaceChildren(message.slice(0, at + 1), code);
 }
 
 function downloadText(filename, text) {

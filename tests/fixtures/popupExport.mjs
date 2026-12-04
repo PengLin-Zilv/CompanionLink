@@ -19,7 +19,12 @@ const elements = new Map([
   ["#to-date", { value: "2026-09-07" }],
   ["#api-key", { value: "" }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given; the code part
+  // is kept to check it is the one that does not wrap.
+  ["#status", { dataset: {}, replaceChildren(...parts) {
+    this.textContent = parts.map((part) => part.textContent ?? part).join("");
+    this.code = parts.find((part) => part.className === "code")?.textContent;
+  } }],
   // Replika never scrolls the status into view (the reveal is Kindroid-only).
   ["#progress", { reveals: 0, scrollIntoView() { this.reveals += 1; } }],
   ["#export-form", { addEventListener(_event, listener) { submit = listener; } }]
@@ -101,6 +106,7 @@ await submit({ preventDefault() {} });
 console.log(JSON.stringify({
   filename, csv: downloadedBlob ? await downloadedBlob.text() : null,
   status: elements.get("#status").textContent,
+  code: elements.get("#status").code,
   tone: elements.get("#status").dataset.tone,
   disabled: ["#participant-id", "#from-date", "#to-date", "#export-button"]
     .map((selector) => elements.get(selector).disabled),

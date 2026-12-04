@@ -101,7 +101,7 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
   // A stale token most likely gets a 400, which refreshing the page fixes as for 401;
   // its own code tells it apart from a changed request.
   const failures = { 0: "GEM-NETWORK", 400: "GEM-400", 401: "GEM-401", 403: "GEM-403", 429: "GEM-429" };
-  const failure = (status) => ({ error: failures[status] ?? "GEM-HTTP", status });
+  const failure = (status) => ({ error: failures[status] ?? (status >= 500 ? "GEM-5XX" : "GEM-HTTP"), status });
 
   const records = [];
   // The turn walked before this one, the next newer turn in the chat, and its time.
@@ -161,7 +161,8 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
       const drafts = t[3]?.[0];
       const shown = Array.isArray(drafts) && typeof t[3][3] === "string" ? drafts.find((c) => c?.[0] === t[3][3]) : undefined;
       const text = shown?.[1]?.[0];
-      if (typeof prompt !== "string" || typeof text !== "string") return { error: "GEM-TEXT" };
+      if (typeof prompt !== "string") return { error: "GEM-PROMPT" };
+      if (typeof text !== "string") return { error: "GEM-REPLY" };
       // Only the chat's newest reply can still be in writing. An older reply without
       // words, or with a card, may keep its words in a slot not read: stop, never drop them.
       if (newest && (shown[8]?.[0] !== 2 || text === "")) return { error: "GEM-NOT-FINISHED" };

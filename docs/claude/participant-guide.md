@@ -70,7 +70,7 @@ tell the team how many chats you exported.
 
 ## If something goes wrong
 
-Every message ends with a code in square brackets, such as `[CLA-401]`. If a
+Every message ends with a code in square brackets, such as `[CLA-ORGS-401]`. If a
 message comes back after you have done what it says, send it to the research team,
 code included.
 
