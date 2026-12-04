@@ -152,6 +152,13 @@ function stubTab(t, routes, { timeoutMs } = {}) {
 }
 
 const chat = (first, older = {}) => ({ [SESSION_URL]: SESSION, [firstUrl]: first, ...older });
+
+// Each message ends with its check's code; one wording can come with several codes.
+const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
+const coded = (text, code) => `${text} [${code}]`;
+const UNEXPECTED = (code) => coded("ChatGPT returned an unexpected response. Please try again.", code);
+const INCOMPLETE = (code) => coded("ChatGPT returned an incomplete chat. Please try again.", code);
+const INVALID = (code) => coded("ChatGPT returned an invalid chat message. Please try again.", code);
 const exportChat = (window = studyWindow) =>
   exportChatGptConversation({ tabId: 7, conversationId: ID, studyWindow: window });
 const urls = (tab) => tab.fetches.map(({ url }) => url);
@@ -280,7 +287,7 @@ test("a message without a recipient is kept, and text pieces join with a blank l
 // API changed: a header-only file would hide that.
 test("a chat that lists no messages stops the export after one chat request", async (t) => {
   const tab = stubTab(t, chat(conversation([])));
-  await assert.rejects(exportChat(), { message: "ChatGPT returned an unexpected response. Please try again." });
+  await assert.rejects(exportChat(), { message: UNEXPECTED("GPT-EMPTY") });
   assert.deepEqual(urls(tab), [SESSION_URL, firstUrl]);
 });
 
@@ -346,8 +353,8 @@ test("paging ends when there is no older page, even with the oldest message in t
   assert.deepEqual(urls(tab), [SESSION_URL, firstUrl]);
 });
 
-const NOT_FINISHED = "ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again.";
-const UNSUPPORTED = "ChatGPT returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.";
+const NOT_FINISHED = (code) => coded(`ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. ${SIGNED_IN}`, code);
+const UNSUPPORTED = (code) => coded("ChatGPT returned a kind of message CompanionLink cannot export yet. Please send this error to the research team.", code);
 // One message in the dates, with changes.
 const one = (changes, role = "assistant", iso = "2026-10-13T12:00:00Z") =>
   conversation([{ ...message("x1", role, iso, typed("Hi")), ...changes }]);
@@ -355,7 +362,7 @@ const OUTSIDE = "2026-10-12T12:00:00Z";
 
 test("a reply ChatGPT is still writing in the dates stops the export", async (t) => {
   stubTab(t, chat(one({ status: "in_progress" })));
-  await assert.rejects(exportChat(), { message: NOT_FINISHED });
+  await assert.rejects(exportChat(), { message: NOT_FINISHED("GPT-IN-PROGRESS") });
 });
 
 test("a reply in progress outside the dates, or without text yet, does not block the chat", async (t) => {
@@ -368,24 +375,24 @@ test("a reply in progress outside the dates, or without text yet, does not block
 test("a list that does not end at the chat's current message stops the export", async (t) => {
   // While ChatGPT replies, the list may stop short of the chat's newest message.
   stubTab(t, chat(conversation(MESSAGES, false, { current_node: "u-at-start" })));
-  await assert.rejects(exportChat(), { message: NOT_FINISHED });
+  await assert.rejects(exportChat(), { message: NOT_FINISHED("GPT-NODE-LAST") });
   stubTab(t, chat(conversation(MESSAGES, false, { current_node: null })));
-  await assert.rejects(exportChat(), { message: "ChatGPT returned an unexpected response. Please try again." });
+  await assert.rejects(exportChat(), { message: UNEXPECTED("GPT-NODE") });
 });
 
 test("an unknown kind of message with text in the dates stops the export", async (t) => {
   stubTab(t, chat(one({ content: { content_type: "rich_text_synthetic", parts: ["Visible words"] } })));
-  await assert.rejects(exportChat(), { message: UNSUPPORTED });
+  await assert.rejects(exportChat(), { message: UNSUPPORTED("GPT-UNSUPPORTED") });
 });
 
 test("a part of an unknown kind with text in the dates stops the export instead of an empty row", async (t) => {
   stubTab(t, chat(one({ content: multi(image(), { content_type: "text", text: "What is this?" }) }, "user")));
-  await assert.rejects(exportChat(), { message: UNSUPPORTED });
+  await assert.rejects(exportChat(), { message: UNSUPPORTED("GPT-PART-UNSUPPORTED") });
 });
 
 test("an unknown kind of message with text outside its parts in the dates stops the export", async (t) => {
   stubTab(t, chat(one({ content: { content_type: "rich_synthetic", text: "Visible words" } })));
-  await assert.rejects(exportChat(), { message: UNSUPPORTED });
+  await assert.rejects(exportChat(), { message: UNSUPPORTED("GPT-UNSUPPORTED") });
 });
 
 test("an unknown kind of message without text, or outside the dates, is left out", async (t) => {
@@ -397,13 +404,13 @@ test("an unknown kind of message without text, or outside the dates, is left out
 
 test("a message outside the dates still has its time checked", async (t) => {
   stubTab(t, chat(conversation(MESSAGES.map((m) => (m.id === "u-before" ? { ...m, create_time: null } : m)))));
-  await assert.rejects(exportChat(), { message: "ChatGPT returned an invalid chat message. Please try again." });
+  await assert.rejects(exportChat(), { message: INVALID("GPT-TIME") });
 });
 
 test("times in milliseconds instead of seconds stop the export instead of emptying it", async (t) => {
   const scaled = MESSAGES.map((m) => (typeof m.create_time === "number" ? { ...m, create_time: m.create_time * 1000 } : m));
   stubTab(t, chat(conversation(scaled)));
-  await assert.rejects(exportChat(), { message: "ChatGPT returned an invalid chat message. Please try again." });
+  await assert.rejects(exportChat(), { message: INVALID("GPT-TIME") });
 });
 
 const without = (id, key) => MESSAGES.map((m) => {
@@ -412,26 +419,27 @@ const without = (id, key) => MESSAGES.map((m) => {
   return rest;
 });
 const ANOTHER_CHAT = "ffffffff-ffff-4fff-8fff-ffffffffffff";
-for (const [name, routes, pattern] of [
-  ["another chat's response", chat({ ...CHAT, conversation_id: ANOTHER_CHAT }), /unexpected response/],
-  ["a response without messages", chat({ ...CHAT, messages: undefined }), /unexpected response/],
-  ["a response without page_info", chat({ ...CHAT, page_info: undefined }), /unexpected response/],
-  ["has_previous_page as a string", chat({ ...CHAT, page_info: { ...CHAT.page_info, has_previous_page: "false" } }), /unexpected response/],
-  ["current_node as a number", chat({ ...CHAT, current_node: 42 }), /unexpected response/],
-  ["a message without an id", chat(conversation(without("u-prompt", "id"))), /incomplete chat/],
-  ["an empty older page", chat(PAGE_A, { [olderUrl("u-recap")]: page([], false) }), /incomplete chat/],
-  ["a message without an author", chat(one({ author: undefined })), /invalid chat message/],
-  ["a user message without content", chat(one({ content: undefined }, "user")), /invalid chat message/],
-  ["a text part that is not a string", chat(one({ content: typed("Hi", 42) })), /invalid chat message/],
-  ["multimodal content without parts", chat(one({ content: { content_type: "multimodal_text" } })), /invalid chat message/],
-  ["a transcript without string text", chat(one({ content: multi({ ...transcript("Hi"), text: 42 }) })), /invalid chat message/],
-  ["a time that is a string", chat(one({ create_time: "1760356800" })), /invalid chat message/]
+for (const [name, routes, message] of [
+  ["another chat's response", chat({ ...CHAT, conversation_id: ANOTHER_CHAT }), UNEXPECTED("GPT-CHAT")],
+  ["a response without messages", chat({ ...CHAT, messages: undefined }), UNEXPECTED("GPT-PAGE")],
+  ["a response without page_info", chat({ ...CHAT, page_info: undefined }), UNEXPECTED("GPT-PAGE")],
+  ["has_previous_page as a string", chat({ ...CHAT, page_info: { ...CHAT.page_info, has_previous_page: "false" } }), UNEXPECTED("GPT-PAGE")],
+  ["current_node as a number", chat({ ...CHAT, current_node: 42 }), UNEXPECTED("GPT-NODE")],
+  ["a message without an id", chat(conversation(without("u-prompt", "id"))), INCOMPLETE("GPT-MESSAGE-ID")],
+  ["an empty older page", chat(PAGE_A, { [olderUrl("u-recap")]: page([], false) }), INCOMPLETE("GPT-OLDER-EMPTY")],
+  ["a message without an author", chat(one({ author: undefined })), INVALID("GPT-ROLE")],
+  ["a user message without content", chat(one({ content: undefined }, "user")), INVALID("GPT-TYPE")],
+  ["a text part that is not a string", chat(one({ content: typed("Hi", 42) })), INVALID("GPT-PARTS")],
+  ["multimodal content without parts", chat(one({ content: { content_type: "multimodal_text" } })), INVALID("GPT-PARTS")],
+  ["a transcript without string text", chat(one({ content: multi({ ...transcript("Hi"), text: 42 }) })), INVALID("GPT-TRANSCRIPT")],
+  ["a time that is a string", chat(one({ create_time: "1760356800" })), INVALID("GPT-TIME")]
 ]) {
   test(`stops with an error on ${name}`, async (t) => {
     stubTab(t, routes);
     await assert.rejects(exportChat(), (error) => {
-      assert.match(error.message, pattern);
-      assert.match(error.message, /^ChatGPT returned an? [a-z ]+\. Please try again\.$/);
+      assert.equal(error.message, message);
+      // The wording reads as a retry; only the code tells the checks apart.
+      assert.match(error.message, /^ChatGPT returned an? [a-z ]+\. Please try again\. \[GPT-[A-Z-]+\]$/);
       return true;
     });
   });
@@ -444,29 +452,32 @@ test("an older page that repeats a message stops the export instead of looping",
   let answered = false;
   const once = () => (answered ? new Response("{}", { status: 500 }) : (answered = true, new Response(JSON.stringify(repeat))));
   const tab = stubTab(t, chat(PAGE_A, { [olderUrl("u-recap")]: once }));
-  await assert.rejects(exportChat(), { message: "ChatGPT returned an incomplete chat. Please try again." });
+  await assert.rejects(exportChat(), { message: INCOMPLETE("GPT-MESSAGE-ID") });
   assert.equal(tab.fetches.length, 3);
 });
 
-const SIGN_IN = "Sign in to ChatGPT in this tab, refresh the page, then try again.";
-const NOT_FOUND = "ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again.";
-const RATE_LIMIT = "ChatGPT is limiting requests. Wait a few minutes, then try again.";
-const UNREADABLE = "Could not read from ChatGPT. Check your connection, refresh the ChatGPT page, then try again.";
-const TAB = "Could not read the ChatGPT tab. Refresh it, then try again.";
-const http = (status) => `ChatGPT returned an error (HTTP ${status}). Please try again.`;
+const SIGN_IN = (code) => coded(`Sign in to ChatGPT in this tab, refresh the page, then try again. ${SIGNED_IN}`, code);
+const NOT_FOUND = coded(`ChatGPT could not find this chat. Open it again from ChatGPT's sidebar, then try again. ${SIGNED_IN}`, "GPT-404");
+const RATE_LIMIT = (code) => coded("ChatGPT is limiting requests. Wait a few minutes, then try again.", code);
+const UNREADABLE = (code) =>
+  coded(`Could not read from ChatGPT. Check your connection, refresh the ChatGPT page, then try again. ${SIGNED_IN}`, code);
+const TAB = (code) => coded(`Could not read the ChatGPT tab. Refresh it, then try again. ${SIGNED_IN}`, code);
+const http = (status, code) => coded(`ChatGPT returned an error (HTTP ${status}). Please try again.`, code);
 
 test("a session that fails or has no access token stops before the chat is asked for", async (t) => {
   for (const [session, text] of [
-    [401, SIGN_IN],
-    [403, SIGN_IN],
-    [{}, SIGN_IN],
-    [{ accessToken: 42 }, SIGN_IN],
-    [429, RATE_LIMIT],
+    // Signed out, slowed down and unreachable read as at the chat request.
+    [401, SIGN_IN("GPT-401")],
+    [403, SIGN_IN("GPT-403")],
+    // A session without a token reads as signed out, with its own code.
+    [{}, SIGN_IN("GPT-SESSION")],
+    [{ accessToken: 42 }, SIGN_IN("GPT-SESSION")],
+    [429, RATE_LIMIT("GPT-429")],
     // The session endpoint answers signed out with a body, not 404.
-    [404, http(404)],
-    [500, http(500)],
-    ["html", UNREADABLE],
-    ["throw", UNREADABLE]
+    [404, http(404, "GPT-SESSION-HTTP")],
+    [500, http(500, "GPT-SESSION-HTTP")],
+    ["html", UNREADABLE("GPT-JSON")],
+    ["throw", UNREADABLE("GPT-NETWORK")]
   ]) {
     const tab = stubTab(t, { [SESSION_URL]: session });
     await assert.rejects(exportChat(), { message: text }, JSON.stringify(session));
@@ -476,15 +487,15 @@ test("a session that fails or has no access token stops before the chat is asked
 
 test("a chat request that fails, first or older, stops the export at once", async (t) => {
   for (const [status, text, olderText = text] of [
-    [401, SIGN_IN],
-    [403, SIGN_IN],
+    [401, SIGN_IN("GPT-401")],
+    [403, SIGN_IN("GPT-403")],
     // Only the first request names the chat; an older page's 404 keeps its status.
-    [404, NOT_FOUND, http(404)],
-    [422, http(422)],
-    [429, RATE_LIMIT],
-    [500, http(500)],
-    ["throw", UNREADABLE],
-    ["html", UNREADABLE]
+    [404, NOT_FOUND, http(404, "GPT-HTTP")],
+    [422, http(422, "GPT-HTTP")],
+    [429, RATE_LIMIT("GPT-429")],
+    [500, http(500, "GPT-HTTP")],
+    ["throw", UNREADABLE("GPT-NETWORK")],
+    ["html", UNREADABLE("GPT-JSON")]
   ]) {
     let tab = stubTab(t, chat(status));
     await assert.rejects(exportChat(), { message: text }, `first ${status}`);
@@ -508,19 +519,22 @@ test("a request that hangs times out as a read failure", { timeout: 2000 }, asyn
     });
   });
   stubTab(t, { [SESSION_URL]: hang }, { timeoutMs: 5 });
-  await assert.rejects(exportChat(), { message: UNREADABLE });
+  await assert.rejects(exportChat(), { message: UNREADABLE("GPT-NETWORK") });
 });
 
 test("a tab the extension cannot run in, or no usable result, gives the tab message", async (t) => {
-  for (const executeScript of [
-    async () => { throw new Error("Cannot access contents of the page"); },
-    async () => [],
-    async () => [{ result: null }],
-    async () => [{ result: { error: "made-up" } }]
+  for (const [executeScript, code] of [
+    [async () => { throw new Error("Cannot access contents of the page"); }, "GPT-TAB"],
+    // No result, as when the function throws; a code it does not have, or another
+    // client's, reads the same.
+    [async () => [], "GPT-TAB"],
+    [async () => [{ result: null }], "GPT-TAB"],
+    [async () => [{ result: { error: "made-up" } }], "GPT-TAB"],
+    [async () => [{ result: { error: "GEM-TOKEN" } }], "GPT-TAB"]
   ]) {
     stubTab(t, chat(CHAT));
     globalThis.chrome.scripting.executeScript = executeScript;
-    await assert.rejects(exportChat(), { message: TAB });
+    await assert.rejects(exportChat(), { message: TAB(code) });
   }
 });
 

@@ -118,8 +118,39 @@ test("session lookup refuses other Replika pages before injection or messaging",
     runtime: {}
   };
 
-  await assert.rejects(getReplikaInitMessage(), /Open Replika in the active tab/);
+  await assert.rejects(getReplikaInitMessage(), /Open Replika in the active tab.* \[REP-PAGE\]$/);
   assert.deepEqual(calls, []);
+});
+
+// Chrome's own error, as for a tab opened before the extension was installed, is not
+// written for participants.
+test("session lookup names a page that does not answer, or no captured session, with fixed messages", async (t) => {
+  const originalChrome = globalThis.chrome;
+  t.after(() => {
+    if (originalChrome === undefined) delete globalThis.chrome;
+    else globalThis.chrome = originalChrome;
+  });
+  const signedIn = "If this repeats while you are signed in, send this message to the research team.";
+  for (const [answer, message] of [
+    [{ lastError: { message: "Could not establish connection. Receiving end does not exist." } },
+      `Could not reach the Replika page. Refresh it, wait until your chat appears, then try again. ${signedIn} [REP-BRIDGE]`],
+    [{ response: { initMessage: null } },
+      `Replika session was not captured. Refresh the Replika tab, then try again. ${signedIn} [REP-INIT]`]
+  ]) {
+    globalThis.chrome = {
+      tabs: {
+        query: async () => [{ id: 1, url: "https://my.replika.com/" }],
+        sendMessage: (_tabId, _message, respond) => {
+          globalThis.chrome.runtime.lastError = answer.lastError;
+          respond(answer.response);
+          delete globalThis.chrome.runtime.lastError;
+        }
+      },
+      scripting: { executeScript: async () => {} },
+      runtime: {}
+    };
+    await assert.rejects(getReplikaInitMessage(), { message });
+  }
 });
 
 test("extension UI and bridge files are present", async () => {

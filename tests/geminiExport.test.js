@@ -77,7 +77,7 @@ test("signed out of Gemini downloads nothing and says to sign in", () => {
   const result = runGemini("signed-out");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.equal(result.status, "Sign in to Gemini in this tab, refresh the page, then try again.");
+  assert.equal(result.status, "Sign in to Gemini in this tab, refresh the page, then try again. If this repeats while you are signed in, send this message to the research team. [GEM-TOKEN]");
   assert.equal(result.progress, "");
   assert.deepEqual(result.disabled, enabled);
   assert.deepEqual(result.requests, []);

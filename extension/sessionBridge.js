@@ -1,19 +1,21 @@
+import { ExportError } from "./errors.js";
+
 export async function getReplikaInitMessage() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
   if (!tab?.id) {
-    throw new Error("No active Replika tab found.");
+    throw new ExportError("REP-TAB");
   }
 
   if (!isReplikaTabUrl(tab.url)) {
-    throw new Error("Open Replika in the active tab before exporting.");
+    throw new ExportError("REP-PAGE");
   }
 
   await ensureContentScript(tab.id);
   const response = await sendMessageToTab(tab.id, { type: "LINKLAB_REPLIKA_GET_INIT" });
 
   if (!response?.initMessage) {
-    throw new Error("Replika session was not captured. Refresh the Replika tab, then try again.");
+    throw new ExportError("REP-INIT");
   }
 
   return response.initMessage;
@@ -39,13 +41,13 @@ async function ensureContentScript(tabId) {
   }
 }
 
+// Chrome's own error, such as "Receiving end does not exist." for a tab opened before
+// the extension was installed or updated, is replaced by a fixed one.
 function sendMessageToTab(tabId, message) {
   return new Promise((resolve, reject) => {
     chrome.tabs.sendMessage(tabId, message, (response) => {
-      const runtimeError = chrome.runtime.lastError;
-
-      if (runtimeError) {
-        reject(new Error(runtimeError.message));
+      if (chrome.runtime.lastError) {
+        reject(new ExportError("REP-BRIDGE"));
         return;
       }
 

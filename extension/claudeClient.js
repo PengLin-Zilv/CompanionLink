@@ -4,13 +4,16 @@
 // (October 2026): a chat is read through its organization, tree=True returns every
 // branch and the visible branch's leaf, and the first message's parent is a fixed root id.
 
+import { ExportError } from "./errors.js";
+
 const ORIGIN = "https://claude.ai";
 const DETAIL_QUERY = "?tree=True&rendering_mode=messages&render_all_tools=true";
 const ROOT_ID = "00000000-0000-4000-8000-000000000000";
 // A hung request fails loudly instead of spinning forever.
 const RESPONSE_TIMEOUT_MS = 60000;
 const FROM_LABELS = new Map([["human", "Me"], ["assistant", "Claude"]]);
-const SIGN_IN = "Sign in to Claude in this tab, refresh the page, then try again.";
+// A failed request's code by its status: 0 is no response or a timeout.
+const FAILURES = new Map([[0, "CLA-NETWORK"], [401, "CLA-401"], [403, "CLA-403"], [429, "CLA-429"]]);
 
 // Only a chat page: https://claude.ai/chat/<uuid>. New-chat, project and share pages
 // have no chat to export, and a strict id keeps a malformed path out of every request.
@@ -50,10 +53,10 @@ export async function exportClaudeConversation({
 async function findConversation(getJson, conversationId) {
   const organizations = await getJson("/api/organizations");
   if (!Array.isArray(organizations) || !organizations.every((organization) => typeof organization?.uuid === "string")) {
-    throw claudeError("an unexpected response");
+    throw new ExportError("CLA-ORGS");
   }
   // A signed-in login always has one.
-  if (organizations.length === 0) throw new Error(SIGN_IN);
+  if (organizations.length === 0) throw new ExportError("CLA-ORGS-EMPTY");
 
   for (const { uuid } of organizations) {
     let conversation;
@@ -66,31 +69,31 @@ async function findConversation(getJson, conversationId) {
       throw error;
     }
     if (conversation?.uuid !== conversationId || !Array.isArray(conversation.chat_messages)) {
-      throw claudeError("an unexpected response");
+      throw new ExportError("CLA-CHAT");
     }
     return conversation;
   }
-  throw new Error("Claude could not find this chat. Open it again from Claude's sidebar, then try again.");
+  throw new ExportError("CLA-ORG");
 }
 
 // Edits and retries leave other branches; keep the one on screen. Walking back from its
 // leaf gives it newest first, since a message is always created after its parent.
 function visibleBranch({ chat_messages: messages, current_leaf_message_uuid: leaf }) {
   if (messages.length === 0) return [];
-  if (typeof leaf !== "string") throw claudeError("an incomplete chat");
+  if (typeof leaf !== "string") throw new ExportError("CLA-LEAF");
   // While Claude replies, the leaf still points at the previous reply and the
   // participant's newest message hangs below it, so the walk would drop it. A failed or
   // interrupted reply may leave the same shape, and the extension cannot tell the two
   // apart, so the text covers both.
   if (messages.some((message) => message?.parent_message_uuid === leaf)) {
-    throw new Error("Claude has not finished its last reply in this chat. Wait for it to finish, or click Retry in Claude if it stopped, then try again.");
+    throw new ExportError("CLA-NOT-FINISHED");
   }
 
   const messagesById = new Map(messages.map((message) => [message?.uuid, message]));
   const branch = [];
   for (let id = leaf; id !== ROOT_ID; id = branch.at(-1).parent_message_uuid) {
     // A walk longer than the chat is a loop.
-    if (!messagesById.get(id) || branch.length === messages.length) throw claudeError("an incomplete chat");
+    if (!messagesById.get(id) || branch.length === messages.length) throw new ExportError("CLA-BRANCH");
     branch.push(messagesById.get(id));
   }
   return branch;
@@ -102,7 +105,7 @@ function messageTime({ created_at: createdAt }) {
   const instantMs = typeof createdAt === "string" && /(Z|[+-]\d{2}:\d{2})$/.test(createdAt)
     ? Date.parse(createdAt)
     : Number.NaN;
-  if (!Number.isInteger(instantMs)) throw claudeError("an invalid chat message");
+  if (!Number.isInteger(instantMs)) throw new ExportError("CLA-TIME");
   return instantMs;
 }
 
@@ -111,7 +114,7 @@ function toRecord(message, instantMs) {
     FROM_LABELS.has(message.sender) &&
     Array.isArray(message.content) &&
     message.content.every((block) => block?.type !== "text" || typeof block.text === "string");
-  if (!valid) throw claudeError("an invalid chat message");
+  if (!valid) throw new ExportError("CLA-MESSAGE");
 
   return {
     id: message.uuid,
@@ -134,48 +137,51 @@ function messageText(content) {
   return runs.filter((run) => run !== "").join("\n\n");
 }
 
-// Runs each request inside the claude.ai tab. Status 0 is no response, a timeout, or a
-// page that is not JSON (such as a check page).
+// Runs each request inside the claude.ai tab. Every failure carries a status for the
+// organization search: the HTTP status, or 0 for no response, a timeout, a page that is
+// not JSON (such as a check page) or no usable result.
 export function claudeTabFetcher(tabId) {
   return async (path) => {
-    const [injection] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: getJsonInPage,
-      args: [ORIGIN + path, RESPONSE_TIMEOUT_MS]
-    }).catch(() => {
-      throw new Error("Could not read the Claude tab. Refresh it, then try again.");
-    });
+    let injection;
+    try {
+      [injection] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: getJsonInPage,
+        args: [ORIGIN + path, RESPONSE_TIMEOUT_MS]
+      });
+    } catch {
+      // Chrome could not run the function in the tab: no result, so CLA-TAB below.
+    }
 
-    const { status = 0, body } = injection?.result ?? {};
+    const { status, body, notJson } = injection?.result ?? {};
+    // No status: Chrome could not run the function, or it did not finish.
+    if (!Number.isInteger(status)) throw new ExportError("CLA-TAB", { status: 0 });
+    if (notJson) throw new ExportError("CLA-JSON", { status: 0 });
     if (status >= 200 && status < 300) return body;
-    throw Object.assign(new Error(statusMessage(status)), { status });
+    throw new ExportError(FAILURES.get(status) ?? "CLA-HTTP", { status });
   };
-}
-
-function statusMessage(status) {
-  if (status === 401 || status === 403) return SIGN_IN;
-  if (status === 429) return "Claude is limiting requests. Wait a few minutes, then try again.";
-  if (status === 0) return "Could not read from Claude. Check your connection, refresh the Claude page, then try again.";
-  return `Claude returned an error (HTTP ${status}). Please try again.`;
 }
 
 // Runs in the tab's isolated world, where the page cannot replace fetch and same-origin
 // requests still carry the tab's cookies. Chrome rebuilds it from its source, so it must
-// not use anything defined outside itself.
+// not use anything defined outside itself. Status 0 is no response or a timeout; a
+// response that is not JSON keeps its status and is marked instead.
 async function getJsonInPage(url, timeoutMs) {
+  let response;
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       credentials: "include",
       // Keeps chat text out of Chrome's disk cache, as for Kindroid.
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs)
     });
-    return response.ok ? { status: response.status, body: await response.json() } : { status: response.status };
   } catch {
     return { status: 0 };
   }
-}
-
-function claudeError(what) {
-  return new Error(`Claude returned ${what}. Please try again.`);
+  if (!response.ok) return { status: response.status };
+  try {
+    return { status: response.status, body: await response.json() };
+  } catch (error) {
+    return error?.name === "SyntaxError" ? { status: response.status, notJson: true } : { status: 0 };
+  }
 }

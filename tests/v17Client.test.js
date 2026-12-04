@@ -197,3 +197,41 @@ test("filters to the study window and stops after crossing the start boundary", 
   assert.equal(historyRequests.length, 1);
   assert.equal(socket.closeCount, 1);
 });
+
+// BigInt's own error would quote the user ID, which is the account's.
+test("a user ID that is not hex stops before connecting, with a message that does not quote it", async () => {
+  FakeWebSocket.instances = [];
+  for (const userId of ["synthetic-account-id-zz", "12 34", "", 42]) {
+    const initMessage = JSON.stringify({
+      event_name: "init", payload: {}, token: "client-token",
+      auth: { user_id: userId, auth_token: "synthetic-auth-token", device_id: "device-id" }
+    });
+    await assert.rejects(exportHistory({ initMessage, WebSocketCtor: FakeWebSocket }), (error) => {
+      assert.equal(error.message,
+        "CompanionLink cannot read this Replika account's session yet. Please send this message to the research team. [REP-USER-ID]");
+      return true;
+    }, String(userId));
+  }
+  assert.equal(FakeWebSocket.instances.length, 0);
+});
+
+// A parse error would quote the message, sign-in values included.
+test("an init message that cannot be read stops before connecting, without quoting it", async () => {
+  FakeWebSocket.instances = [];
+  const token = "synthetic-auth-token";
+  for (const initMessage of [
+    `{"event_name":"init","auth":{"auth_token":"${token}"`,
+    `${token}`,
+    JSON.stringify({ event_name: "init", payload: {}, token }),
+    "null",
+    "",
+    undefined
+  ]) {
+    await assert.rejects(exportHistory({ initMessage, WebSocketCtor: FakeWebSocket }), (error) => {
+      assert.match(error.message, /^Replika session could not be read\. .* \[REP-INIT-FORMAT\]$/);
+      assert.doesNotMatch(error.message, /synthetic/);
+      return true;
+    }, String(initMessage));
+  }
+  assert.equal(FakeWebSocket.instances.length, 0);
+});

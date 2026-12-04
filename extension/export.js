@@ -1,6 +1,7 @@
 import { exportChatGptConversation, parseChatGptChatUrl } from "./chatgptClient.js";
 import { exportClaudeConversation, parseClaudeChatUrl } from "./claudeClient.js";
 import { buildCsv, normalizeParticipantFilename, recordsToRows } from "./csvWriter.js";
+import { ExportError, participantMessage } from "./errors.js";
 import { exportGeminiConversation, parseGeminiChatUrl } from "./geminiClient.js";
 import { exportKindroidHistory, parseKindroidChatUrl } from "./kindroidClient.js";
 import { getReplikaInitMessage, isReplikaTabUrl } from "./sessionBridge.js";
@@ -16,6 +17,16 @@ const exportButton = document.querySelector("#export-button");
 const statusText = document.querySelector("#status");
 const progressText = document.querySelector("#progress");
 const kindroidKey = document.querySelector("#kindroid-key");
+// The code for an error that names no check, by platform. Every caught error goes
+// through participantMessage, so the window shows only coded messages, never an
+// error's own text, which could quote anything.
+const INTERNAL = new Map([
+  ["replika", "REP-INTERNAL"],
+  ["kindroid", "KIN-INTERNAL"],
+  ["claude", "CLA-INTERNAL"],
+  ["chatgpt", "GPT-INTERNAL"],
+  ["gemini", "GEM-INTERNAL"]
+]);
 
 // The tab the popup was opened on decides the platform; activeTab exposes its URL.
 const openedTab = readOpenedTab();
@@ -40,10 +51,10 @@ form.addEventListener("submit", async (event) => {
     // Printable ASCII only: an invisible pasted character would make fetch reject
     // the header, which would read as a network error.
     if (isKindroid && !/^kn_[!-~]+$/.test(apiKey)) {
-      throw new Error("Paste your Kindroid API key. It starts with kn_.");
+      throw new ExportError("FORM-KEY");
     }
   } catch (error) {
-    showError(error.message);
+    showError(participantMessage(error, "FORM-INTERNAL"));
     if (isKindroid) revealStatus();
     return;
   }
@@ -67,7 +78,8 @@ form.addEventListener("submit", async (event) => {
     showStatus(`Downloaded ${filename}${chatName ? ` (chat with ${chatName})` : ""}`);
     progressText.textContent = `${rows.length} messages exported`;
   } catch (error) {
-    showError(error.message);
+    // As the dispatch above, any other platform is Replika's.
+    showError(participantMessage(error, INTERNAL.get(opened.platform) ?? INTERNAL.get("replika")));
   } finally {
     setWorking(false);
     if (isKindroid) {
@@ -162,7 +174,7 @@ function showPlatform({ platform }) {
     kindroidKey.hidden = false;
   } else if (!platform) {
     setWorking(true);
-    showError("Open Replika, a one-to-one Kindroid chat, a Claude chat, a ChatGPT chat or a Gemini chat in this tab, then click the extension again.");
+    showError(new ExportError("FORM-PAGE").message);
   }
 }
 

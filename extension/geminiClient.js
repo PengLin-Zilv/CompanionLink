@@ -11,23 +11,12 @@
 //   its text at c[1][0] and its status at c[8][0], 2 once finished;
 // - t[4] is the time, [seconds, nanos].
 
+import { ExportError, isErrorCode } from "./errors.js";
+
 // A hung request fails loudly instead of spinning forever.
 const RESPONSE_TIMEOUT_MS = 60000;
 // Spaces the requests out on what is usually the participant's main Google account.
 const PAGE_PAUSE_MS = 1000;
-const TAB_ERROR = "Could not read the Gemini tab. Refresh it, then try again.";
-// The codes readChatInPage returns, in the participant's words; "http" comes with its
-// status instead.
-const ERRORS = new Map([
-  ["sign-in", "Sign in to Gemini in this tab, refresh the page, then try again."],
-  ["rate-limit", "Gemini is limiting requests. Wait a few minutes, then try again."],
-  ["unreadable", "Could not read from Gemini. Check your connection, refresh the Gemini page, then try again."],
-  ["not-finished", "Gemini has not finished its last reply in this chat. Wait for it to finish, or regenerate the reply if it stopped, then export again."],
-  ["unexpected", geminiErrorText("an unexpected response")],
-  ["incomplete", geminiErrorText("an incomplete chat")],
-  ["invalid", geminiErrorText("an invalid chat message")],
-  ["unsupported", "Gemini returned a kind of message CompanionLink cannot export yet. Please send this error to the research team."]
-]);
 
 // Only a chat page: https://gemini.google.com/app/<16 hex>, or /gem/<gem>/<id> for a chat
 // with a Gem, either one after /u/<N> for another signed-in Google account. Home, Gem
@@ -46,25 +35,34 @@ export function parseGeminiChatUrl(url) {
 
 // Returns the chat's in-window turns as records for recordsToRows, newest first, each
 // reply above its prompt. One packaged function does the whole export inside the tab,
-// so the page's token never leaves it: only the records or an error code come back.
+// so the page's token never leaves it: only the records or an error code come back,
+// with the HTTP status of a failed request.
 export async function exportGeminiConversation({ tabId, chatId, accountPath, studyWindow }) {
-  const [injection] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: readChatInPage,
-    args: [chatId, accountPath, studyWindow.startMs, studyWindow.endMs, RESPONSE_TIMEOUT_MS, PAGE_PAUSE_MS]
-  }).catch(() => []);
+  let injection;
+  try {
+    [injection] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: readChatInPage,
+      args: [chatId, accountPath, studyWindow.startMs, studyWindow.endMs, RESPONSE_TIMEOUT_MS, PAGE_PAUSE_MS]
+    });
+  } catch {
+    // Chrome could not run the function in the tab: no result, so GEM-TAB below.
+  }
 
   const { records, error, status } = injection?.result ?? {};
   if (Array.isArray(records)) return records;
-  if (error === "http") throw new Error(geminiErrorText(`an error (HTTP ${status})`));
-  throw new Error(ERRORS.get(error) ?? TAB_ERROR);
+  // Only the function's own codes. Anything else, such as no result because Chrome could
+  // not run the function or it did not finish, reads the same to a participant: the tab
+  // could not be read.
+  const known = typeof error === "string" && error.startsWith("GEM-") && isErrorCode(error);
+  throw new ExportError(known ? error : "GEM-TAB", { status });
 }
 
 // Runs in the tab's isolated world, where the page cannot replace fetch and same-origin
 // requests still carry the tab's cookies. Chrome rebuilds it from its source, so it must
-// not use anything defined outside itself. The token, build label and session id live
-// only in this function: the token goes out only as the at field of each request's body,
-// the other two only in its query.
+// not use anything defined outside itself: it names its error codes itself, one per
+// check. The token, build label and session id live only in this function: the token
+// goes out only as the at field of each request's body, the other two only in its query.
 async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pauseMs) {
   // The isolated world cannot see the page's variables, but it can read the text of the
   // page's scripts; an external script's text is empty. Provisional until checked on a
@@ -73,8 +71,8 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
   const readPageValues = () => [/"SNlM0e":\s*"([^"\\]+)"/, /"cfb2h":\s*"([^"\\]+)"/, /"FdrFJe":\s*"([^"\\]+)"/]
     .map((pattern) => Array.from(document.scripts, (script) => pattern.exec(script.textContent)?.[1]).find(Boolean));
   const [at, bl, fsid] = readPageValues();
-  if (at === undefined) return { error: "sign-in" };
-  if (bl === undefined || fsid === undefined) return { error: "unexpected" };
+  if (at === undefined) return { error: "GEM-TOKEN" };
+  if (bl === undefined || fsid === undefined) return { error: "GEM-PAGE" };
   const hl = document.documentElement.lang;
 
   // Status 0 is no response or a timeout.
@@ -100,12 +98,10 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
       return { status: 0 };
     }
   };
-  // A stale token most likely gets a 400, which refreshing the page fixes as for 401.
-  const failure = (status) =>
-    status === 400 || status === 401 || status === 403 ? { error: "sign-in" }
-      : status === 429 ? { error: "rate-limit" }
-        : status === 0 ? { error: "unreadable" }
-          : { error: "http", status };
+  // A stale token most likely gets a 400, which refreshing the page fixes as for 401;
+  // its own code tells it apart from a changed request.
+  const failures = { 0: "GEM-NETWORK", 400: "GEM-400", 401: "GEM-401", 403: "GEM-403", 429: "GEM-429" };
+  const failure = (status) => ({ error: failures[status] ?? "GEM-HTTP", status });
 
   const records = [];
   // The turn walked before this one, the next newer turn in the chat, and its time.
@@ -116,7 +112,7 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
     const { status, body } = await post(cursor);
     if (status < 200 || status >= 300) return failure(status);
     // A check page answers 200 without the guard line.
-    if (!body.startsWith(")]}'")) return { error: "unreadable" };
+    if (!body.startsWith(")]}'")) return { error: "GEM-GUARD" };
     // After the guard line, each JSON line lists rows; the length lines between are not.
     const row = body.split("\n").flatMap((line) => {
       try {
@@ -126,34 +122,34 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
         return [];
       }
     }).find((r) => r?.[0] === "wrb.fr" && r[1] === "hNvQHb");
-    if (typeof row?.[2] !== "string") return { error: "unexpected" };
+    if (typeof row?.[2] !== "string") return { error: "GEM-ROW" };
     let payload;
     try {
       payload = JSON.parse(row[2]);
     } catch {
-      return { error: "unexpected" };
+      return { error: "GEM-PAYLOAD" };
     }
     const turns = payload?.[0];
     const next = payload?.[1];
     // A chat always has a turn, and a cursor promises an older page.
-    if (!Array.isArray(turns) || turns.length === 0) return { error: newer ? "incomplete" : "unexpected" };
-    if (next != null && (typeof next !== "string" || next === "")) return { error: "unexpected" };
+    if (!Array.isArray(turns) || turns.length === 0) return { error: newer ? "GEM-OLDER-EMPTY" : "GEM-TURNS" };
+    if (next != null && (typeof next !== "string" || next === "")) return { error: "GEM-CURSOR" };
 
     for (const t of turns) {
-      if (t?.[0]?.[0] !== `c_${chatId}`) return { error: "unexpected" };
-      if (typeof t[0][1] !== "string" || t[0][1] === "") return { error: "invalid" };
+      if (t?.[0]?.[0] !== `c_${chatId}`) return { error: "GEM-CHAT" };
+      if (typeof t[0][1] !== "string" || t[0][1] === "") return { error: "GEM-TURN-ID" };
       // Each turn names the one before it, across pages too, so a gap, an overlap or a
       // repeated page breaks the chain.
-      if (newer && !(newer[1]?.[1] === t[0][1] && newer[1]?.[2] === t[3]?.[3])) return { error: "incomplete" };
+      if (newer && !(newer[1]?.[1] === t[0][1] && newer[1]?.[2] === t[3]?.[3])) return { error: "GEM-CHAIN" };
       // Only the time decides what lands in the window, so only a changed time could
       // turn into a silent header-only file: it is checked on every turn, in the dates or
       // not. A zero nanos field is left out of the data. The range catches a change of unit.
       const [seconds, nanos = 0] = Array.isArray(t[4]) ? t[4] : [];
       const instantMs = seconds * 1000 + Math.floor(nanos / 1e6);
       if (!Number.isInteger(seconds) || !Number.isInteger(nanos) || nanos < 0 || nanos >= 1e9 ||
-        !(instantMs >= Date.UTC(2020, 0, 1) && instantMs < Date.UTC(2100, 0, 1))) return { error: "invalid" };
+        !(instantMs >= Date.UTC(2020, 0, 1) && instantMs < Date.UTC(2100, 0, 1))) return { error: "GEM-TIME" };
       // The stop at From relies on times that never increase going back.
-      if (newer && instantMs > newerMs) return { error: "unexpected" };
+      if (newer && instantMs > newerMs) return { error: "GEM-ORDER" };
       const newest = newer === null;
       newer = t;
       newerMs = instantMs;
@@ -165,23 +161,19 @@ async function readChatInPage(chatId, accountPath, startMs, endMs, timeoutMs, pa
       const drafts = t[3]?.[0];
       const shown = Array.isArray(drafts) && typeof t[3][3] === "string" ? drafts.find((c) => c?.[0] === t[3][3]) : undefined;
       const text = shown?.[1]?.[0];
-      if (typeof prompt !== "string" || typeof text !== "string") return { error: "invalid" };
+      if (typeof prompt !== "string" || typeof text !== "string") return { error: "GEM-TEXT" };
       // Only the chat's newest reply can still be in writing. An older reply without
       // words, or with a card, may keep its words in a slot not read: stop, never drop them.
-      if (newest && (shown[8]?.[0] !== 2 || text === "")) return { error: "not-finished" };
-      if (text === "" || text.includes("http://googleusercontent.com/card_content/")) return { error: "unsupported" };
+      if (newest && (shown[8]?.[0] !== 2 || text === "")) return { error: "GEM-NOT-FINISHED" };
+      if (text === "" || text.includes("http://googleusercontent.com/card_content/")) return { error: "GEM-UNSUPPORTED" };
       records.push({ instantMs, from: "Gemini", text, reaction: "N/A" }, { instantMs, from: "Me", text: prompt, reaction: "N/A" });
     }
 
     // The page's oldest turn is before From, so every older one is too.
     if (newerMs < startMs) return { records };
     // The last page ends at the chat's first turn.
-    if (next == null) return newer[1] === null ? { records } : { error: "incomplete" };
+    if (next == null) return newer[1] === null ? { records } : { error: "GEM-END" };
     await new Promise((resolve) => setTimeout(resolve, pauseMs));
     cursor = next;
   }
-}
-
-function geminiErrorText(what) {
-  return `Gemini returned ${what}. Please try again.`;
 }
