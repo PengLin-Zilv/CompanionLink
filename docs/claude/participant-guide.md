@@ -70,6 +70,10 @@ tell the team how many chats you exported.
 
 ## If something goes wrong
 
+Every message ends with a code in square brackets, such as `[CLA-401]`. If a
+message comes back after you have done what it says, send it to the research team,
+code included.
+
 | The window says | What to do |
 | --- | --- |
 | It asks you to open a Claude chat, and the boxes are grey | Open the chat itself: its address starts with `claude.ai/chat/`. A new chat, the chat list, a project page or a shared link cannot be exported. Then click the icon again. |
@@ -80,7 +84,7 @@ tell the team how many chats you exported.
 | "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
 | "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
 | The window closed before it said Downloaded | Nothing was saved. Open CompanionLink and export the same chat again. |
-| Anything else | Refresh the Claude page and try once more. If it happens again, send the exact message to the research team. |
+| Anything else | Refresh the Claude page and try once more. If it happens again, send the whole message, code included, to the research team. |
 
 ## Good to know
 

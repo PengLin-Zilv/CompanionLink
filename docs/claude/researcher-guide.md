@@ -38,6 +38,8 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 
 ## Troubleshooting
 
+Every message ends with a code, such as `[CLA-401]`. [Claude Codes](../technical-notes.md#claude-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Claude's website.
+
 | Message | What to do |
 | --- | --- |
 | It asks the participant to open a Claude chat | Open the chat itself (address `claude.ai/chat/...`), not a new chat, the chat list, a project page or a shared link, then reopen the extension. |
@@ -45,4 +47,4 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | "Claude has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped with an error, click Retry in Claude, then export again. |
 | "Claude could not find this chat..." | Open the chat from Claude's sidebar. The participant may be signed in to a different account, or the chat was deleted. |
 | "Claude is limiting requests..." | Wait a few minutes and export again. |
-| Any other error | Refresh the Claude page and try once more. If it repeats, record the exact message: Claude may have changed its website, and the extension may need an update. |
+| Any other error | Refresh the Claude page and try once more. If it repeats, record the message with its code and look the code up in [Claude Codes](../technical-notes.md#claude-codes). A cause of Site means Claude may have changed its website, and the extension may need an update. |

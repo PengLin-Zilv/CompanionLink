@@ -80,6 +80,10 @@ you.
 
 ## If something goes wrong
 
+Every message ends with a code in square brackets, such as `[KIN-401]`. If a
+message comes back after you have done what it says, send it to the research team,
+code included, but never your key.
+
 | The window says | What to do |
 | --- | --- |
 | It asks you to open a one-to-one Kindroid chat, and the boxes are grey | Open the chat with your Kin, not a group chat, then click the CompanionLink icon again. |
@@ -90,7 +94,7 @@ you.
 | "From date cannot be after To date." or "To date cannot be in the future." | Check the dates and choose them again. |
 | "Participant ID must contain only letters, numbers..." | Type your Participant ID again, without spaces. |
 | The window closed before it said Downloaded | Nothing was saved. Open CompanionLink, paste your key and export again. |
-| Anything else | Paste your key again and try once more. If it happens again, send the exact message to the research team — but never your key. |
+| Anything else | Paste your key again and try once more. If it happens again, send the whole message, code included, to the research team, but never your key. |
 
 ## Good to know
 

@@ -34,6 +34,8 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 
 ## Troubleshooting
 
+Every message ends with a code, such as `[GPT-SESSION]`. [ChatGPT Codes](../technical-notes.md#chatgpt-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to ChatGPT's website.
+
 | Message | What to do |
 | --- | --- |
 | It asks the participant to open a ChatGPT chat | Open the chat itself (address contains `/c/`), not the home page, a temporary chat or a shared link, then reopen the extension. |
@@ -41,4 +43,4 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 | "ChatGPT has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped with an error, click Try again on the reply, then export again. |
 | "ChatGPT could not find this chat..." | Open the chat from ChatGPT's sidebar. |
 | "ChatGPT is limiting requests..." | Wait a few minutes and export again. |
-| Any other error | Refresh the ChatGPT page and try once more. If it repeats, record the exact message: ChatGPT may have changed its website, and the extension may need an update. |
+| Any other error | Refresh the ChatGPT page and try once more. If it repeats, record the message with its code and look the code up in [ChatGPT Codes](../technical-notes.md#chatgpt-codes). A cause of Site means ChatGPT may have changed its website, and the extension may need an update. |

@@ -35,10 +35,12 @@ share, one file per chat: Chrome names them `P040.csv`, `P040 (1).csv`, and so o
 
 ## Troubleshooting
 
+Every message ends with a code, such as `[GEM-TOKEN]`. [Gemini Codes](../technical-notes.md#gemini-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Gemini's website.
+
 | Message | What to do |
 | --- | --- |
 | It asks the participant to open a Gemini chat | Open the chat itself from the list on the left, then reopen the extension. |
 | "Sign in to Gemini in this tab, refresh the page, then try again." | Sign in to Gemini in the same tab and refresh. |
 | "Gemini has not finished its last reply in this chat..." | Wait for the reply to finish. If it stopped, regenerate it in Gemini, then export again. |
 | "Gemini is limiting requests..." | Wait a few minutes and export again. |
-| Any other error | Refresh the Gemini page and try once more. If it repeats, record the exact message: Gemini may have changed its website, and the extension may need an update. |
+| Any other error | Refresh the Gemini page and try once more. If it repeats, record the message with its code and look the code up in [Gemini Codes](../technical-notes.md#gemini-codes). A cause of Site means Gemini may have changed its website, and the extension may need an update. |
