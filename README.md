@@ -48,7 +48,7 @@ Participants install CompanionLink in Google Chrome on a computer, from its [Chr
 ## How A Participant Exports
 
 1. Open the app in Chrome and sign in.
-2. Open **CompanionLink** from Chrome's Extensions menu.
+2. Click the puzzle-piece icon at the top right of Chrome, then **CompanionLink**.
 3. Enter the Participant ID and the From and To dates. For Kindroid, also paste the Kindroid API key.
 4. Click **Export Chat Log**. The file downloads as `P<Participant ID>.csv`, for example `P040.csv`.
 
