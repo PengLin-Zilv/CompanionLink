@@ -64,14 +64,14 @@ One row per message, newest first, in eight columns:
 
 | Column | Meaning |
 | --- | --- |
-| `Timestamp_Local` | Time in the participant's time zone |
-| `Local_Timezone` | That time zone, such as `America/Los_Angeles` |
-| `Timestamp_UTC` | The exact time in UTC; use it to match messages to study events and to measure time between messages |
-| `Timestamp_Eastern` | The same time in US Eastern Time |
-| `From` | `Me` for the participant; `Rep`, `Kin`, `Claude`, `ChatGPT` or `Gemini` for the AI |
-| `Text` | The message as written, line breaks included |
-| `Reaction` | Replika's reaction, or `None`; `N/A` for the other apps (not available) |
-| `Notes` | Empty, for the participant's own notes on each message |
+| Timestamp_Local | Time in the participant's time zone |
+| Local_Timezone | That time zone, such as `America/Los_Angeles` |
+| Timestamp_UTC | The exact time in UTC; use it to match messages to study events and to measure time between messages |
+| Timestamp_Eastern | The same time in US Eastern Time |
+| From | `Me` for the participant; `Rep`, `Kin`, `Claude`, `ChatGPT` or `Gemini` for the AI |
+| Text | The message as written, line breaks included |
+| Reaction | Replika's reaction, or `None`; `N/A` for the other apps (not available) |
+| Notes | Empty, for the participant's own notes on each message |
 
 The `P<Participant ID>.csv` file name and the `Timestamp_Eastern` column follow the developers' own lab setup; [Lab-Specific Defaults](docs/technical-notes.md#lab-specific-defaults) explains how to adjust for them in your study.
 
