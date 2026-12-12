@@ -47,6 +47,8 @@ Kindroid also allows 600 requests per account per day, shared with other apps th
 
 ## Troubleshooting
 
+Every error message ends with a code, such as `[KIN-401]`; versions up to 0.5.0 show the message without one. [Kindroid Codes](../technical-notes.md#kindroid-codes) lists each one with what it checks and its likely cause: something the participant can fix, a temporary problem, or a change to Kindroid's API.
+
 | Message | What to do |
 | --- | --- |
 | It asks the participant to open a one-to-one Kindroid chat | Open the chat with the Kin, not a group chat, then reopen the extension. |
@@ -54,4 +56,4 @@ Kindroid also allows 600 requests per account per day, shared with other apps th
 | "Kindroid did not accept this API key..." | Copy the current key; a regenerated key replaces the old one. |
 | "No messages found for this Kindroid chat..." or "Kindroid could not find this chat..." | Check that the right chat is open. |
 | "Kindroid is limiting requests..." | Wait a minute, paste the key again and export again. Common after closing the extension mid-export and restarting at once. |
-| Any other error | Paste the key again and try once more. If it repeats, record the exact message, never the key. |
+| Any other error | Paste the key again and try once more. If it repeats, record the message with its code, never the key, and look the code up in [Kindroid Codes](../technical-notes.md#kindroid-codes). |

@@ -70,7 +70,7 @@ test("signed out of ChatGPT downloads nothing and says to sign in", () => {
   const result = runChatGpt("signed-out");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.equal(result.status, "Sign in to ChatGPT in this tab, refresh the page, then try again.");
+  assert.equal(result.status, "Sign in to ChatGPT in this tab, refresh the page, then try again. If this repeats while you are signed in, send this message to the research team. [GPT-SESSION]");
   assert.equal(result.progress, "");
   assert.deepEqual(result.disabled, enabled);
   assert.deepEqual(result.requests, [SESSION_REQUEST]);
@@ -81,7 +81,7 @@ test("exporting while ChatGPT is still writing a reply in the dates downloads no
   const result = runChatGpt("replying");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.equal(result.status, "ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again.");
+  assert.equal(result.status, "ChatGPT has not finished its last reply in this chat. Wait for it to finish, or click Try again on the reply if it stopped, then export again. If this repeats, send this message to the research team. [GPT-IN-PROGRESS]");
   assert.equal(result.progress, "");
   assert.deepEqual(result.disabled, enabled);
   // A token was read; none of the session reaches the popup.

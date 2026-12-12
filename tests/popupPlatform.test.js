@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
+import { ExportError } from "../extension/errors.js";
+
 function openPopup(url) {
   const child = spawnSync(process.execPath, ["tests/fixtures/popupOpen.mjs", url], {
     encoding: "utf8", timeout: 10000
@@ -58,7 +60,7 @@ test("any other page says what to open and disables the form", () => {
     assert.equal(popup.keyHidden, true, url);
     assert.equal(popup.platform, "", url);
     assert.equal(popup.tone, "error", url);
-    assert.match(popup.status, /a ChatGPT chat or a Gemini chat in this tab/, url);
+    assert.equal(popup.status, new ExportError("FORM-PAGE").message, url);
     assert.deepEqual(popup.disabled, [true, true, true, true], url);
   }
 });

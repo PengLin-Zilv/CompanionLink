@@ -57,6 +57,14 @@ function timedServer(clock, messages, { latency = () => 200, failAt = -1, failur
   return { fetchImpl, calls };
 }
 
+// The message's wording, then its check's code alone at the end.
+const failsWith = (pattern, code) => (error) => {
+  assert.match(error.message, pattern);
+  assert.ok(error.message.endsWith(` [${code}]`), error.message);
+  assert.equal(error.message.indexOf("["), error.message.length - code.length - 2, error.message);
+  return true;
+};
+
 const run = (server, options = {}) => exportKindroidHistory({
   apiKey: "kn_test", aiId: "AI1", studyWindow, fetchImpl: server.fetchImpl, pageSize: 2, pacer: fakeClock().pacer, ...options
 });
@@ -127,17 +135,17 @@ test("an empty window is a successful empty export", async () => {
 });
 
 test("an unknown ai_id (HTTP 200, no messages) is an error", async () => {
-  await assert.rejects(run(mockServer([])), /No messages found/);
+  await assert.rejects(run(mockServer([])), failsWith(/No messages found/, "KIN-EMPTY"));
 });
 
 test("HTTP errors become fixed messages that never contain the key", async () => {
-  for (const [status, pattern] of [
-    [400, /could not find this chat/], [401, /did not accept this API key/],
-    [403, /did not allow access/], [429, /limiting requests/],
-    [503, /not responding/], [418, /HTTP 418/]
+  for (const [status, pattern, code] of [
+    [400, /could not find this chat/, "KIN-400"], [401, /did not accept this API key/, "KIN-401"],
+    [403, /did not allow access/, "KIN-403"], [429, /limiting requests/, "KIN-429"],
+    [503, /not responding/, "KIN-5XX"], [418, /HTTP 418/, "KIN-HTTP"]
   ]) {
     await assert.rejects(run(mockServer(chat, { status })), (error) => {
-      assert.match(error.message, pattern);
+      failsWith(pattern, code)(error);
       assert.doesNotMatch(error.message, /kn_test/);
       return true;
     });
@@ -146,31 +154,32 @@ test("HTTP errors become fixed messages that never contain the key", async () =>
 
 test("network failures and timeouts are errors", async () => {
   const failing = (error) => ({ fetchImpl: async () => { throw error; } });
-  await assert.rejects(run(failing(new TypeError("Failed to fetch"))), /Could not reach Kindroid/);
-  await assert.rejects(run(failing(new DOMException("timed out", "TimeoutError"))), /did not respond in time/);
+  await assert.rejects(run(failing(new TypeError("Failed to fetch"))), failsWith(/Could not reach Kindroid/, "KIN-NETWORK"));
+  await assert.rejects(run(failing(new DOMException("timed out", "TimeoutError"))), failsWith(/did not respond in time/, "KIN-TIMEOUT"));
 });
 
 test("unexpected data fails loudly", async () => {
   // As the chat's oldest message, checked by the first request.
-  await assert.rejects(run(mockServer([{ ...chat[2], sender: "narrator" }])), /invalid chat message/);
-  await assert.rejects(run(mockServer([{ ...chat[2], timestamp: 1790723429 }])), /invalid chat message/);
-  await assert.rejects(run(mockServer([{ ...chat[2], id: "" }])), /invalid chat message/);
+  const invalid = failsWith(/invalid chat message/, "KIN-MESSAGE");
+  await assert.rejects(run(mockServer([{ ...chat[2], sender: "narrator" }])), invalid);
+  await assert.rejects(run(mockServer([{ ...chat[2], timestamp: 1790723429 }])), invalid);
+  await assert.rejects(run(mockServer([{ ...chat[2], id: "" }])), invalid);
   // Inside the window, checked while paging.
   for (const bad of [{ sender: "narrator" }, { id: undefined }, { message: { text: "words" } }]) {
-    await assert.rejects(run(mockServer([chat[0], { ...chat[2], ...bad }])), /invalid chat message/, JSON.stringify(bad));
+    await assert.rejects(run(mockServer([chat[0], { ...chat[2], ...bad }])), invalid, JSON.stringify(bad));
   }
-  await assert.rejects(run(mockServer(chat, { body: "<html>" })), /unreadable response/);
-  await assert.rejects(run(mockServer(chat, { body: JSON.stringify({ messages: [chat[1]] }) })), /unexpected response/);
+  await assert.rejects(run(mockServer(chat, { body: "<html>" })), failsWith(/unreadable response/, "KIN-JSON"));
+  await assert.rejects(run(mockServer(chat, { body: JSON.stringify({ messages: [chat[1]] }) })), failsWith(/unexpected response/, "KIN-RESPONSE"));
 });
 
 test("a page that breaks the tested ordering or cursor rules is an error", async () => {
-  await assert.rejects(run(mockServer(chat, { body: pageBody([chat[3], chat[2]]) })), /out of order/);
-  await assert.rejects(run(mockServer(chat, { body: pageBody([chat[0]]) })), /outside the requested dates/);
+  await assert.rejects(run(mockServer(chat, { body: pageBody([chat[3], chat[2]]) })), failsWith(/out of order/, "KIN-ORDER"));
+  await assert.rejects(run(mockServer(chat, { body: pageBody([chat[0]]) })), failsWith(/outside the requested dates/, "KIN-BEFORE-FROM"));
 });
 
 test("a cursor that cannot advance is an error, not a loop", async () => {
   const same = ["s1", "s2", "s3"].map((id) => message(id, "2026-09-29T10:00:00Z"));
-  await assert.rejects(run(mockServer(same)), /same messages/);
+  await assert.rejects(run(mockServer(same)), failsWith(/same messages/, "KIN-REPEAT"));
 });
 
 // 52 messages one minute apart inside the window: with pageSize 2 the walk makes
@@ -231,7 +240,7 @@ test("a 429 fills the window, so a retry in the same popup waits it out", async 
   const limited = timedServer(clock, chat, {
     failAt: 0, failure: () => new Response("Too Many Requests (API limit)", { status: 429 })
   });
-  await assert.rejects(run(limited, { pacer: clock.pacer }), /limiting requests/);
+  await assert.rejects(run(limited, { pacer: clock.pacer }), failsWith(/limiting requests/, "KIN-429"));
   const retry = timedServer(clock, chat);
   await run(retry, { pacer: clock.pacer, onWait: (ms) => waits.push(ms) });
   assert.equal(retry.calls[0].sentAt, limited.calls[0].endedAt + 31000);

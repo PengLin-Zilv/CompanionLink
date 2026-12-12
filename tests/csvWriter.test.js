@@ -7,6 +7,7 @@ import {
   normalizeParticipantFilename,
   recordsToRows
 } from "../extension/csvWriter.js";
+import { ExportError } from "../extension/errors.js";
 
 test("normalizes participant IDs into P-prefixed CSV filenames", () => {
   assert.equal(normalizeParticipantFilename("040"), "P040.csv");
@@ -16,8 +17,9 @@ test("normalizes participant IDs into P-prefixed CSV filenames", () => {
 });
 
 test("rejects empty or unsafe participant IDs", () => {
-  assert.throws(() => normalizeParticipantFilename(""), /participant id/i);
-  assert.throws(() => normalizeParticipantFilename("../040"), /participant id/i);
+  const message = new ExportError("FORM-ID").message;
+  assert.throws(() => normalizeParticipantFilename(""), { message });
+  assert.throws(() => normalizeParticipantFilename("../040"), { message });
 });
 
 test("maps v17 history messages to CSV rows newest-to-oldest", () => {

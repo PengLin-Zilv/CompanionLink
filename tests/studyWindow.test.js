@@ -69,11 +69,11 @@ test("rejects missing, invalid, reversed, or future date ranges", () => {
 
   assert.throws(
     () => createStudyWindow({ startDate: "", endDate: "2026-07-29", submittedAt }),
-    { message: "From date is required." }
+    { message: "From date is required. [FORM-FROM-MISSING]" }
   );
   assert.throws(
     () => createStudyWindow({ startDate: "2026-07-29", endDate: "", submittedAt }),
-    { message: "To date is required." }
+    { message: "To date is required. [FORM-TO-MISSING]" }
   );
   assert.throws(
     () => createStudyWindow({
@@ -81,15 +81,23 @@ test("rejects missing, invalid, reversed, or future date ranges", () => {
       endDate: "2026-07-29",
       submittedAt
     }),
-    { message: "From date must be a valid date." }
+    { message: "From date must be a valid date. [FORM-FROM-INVALID]" }
   );
+  // Not in the date field's own format: the same check as a date that does not exist.
+  for (const startDate of ["2026-7-29", "07/29/2026", "2026-07-29T00:00"]) {
+    assert.throws(
+      () => createStudyWindow({ startDate, endDate: "2026-07-29", submittedAt }),
+      { message: "From date must be a valid date. [FORM-FROM-INVALID]" },
+      startDate
+    );
+  }
   assert.throws(
     () => createStudyWindow({
       startDate: "2026-07-29",
       endDate: "2026-02-30",
       submittedAt
     }),
-    { message: "To date must be a valid date." }
+    { message: "To date must be a valid date. [FORM-TO-INVALID]" }
   );
   assert.throws(
     () => createStudyWindow({
@@ -97,7 +105,7 @@ test("rejects missing, invalid, reversed, or future date ranges", () => {
       endDate: "2026-07-28",
       submittedAt
     }),
-    { message: "From date cannot be after To date." }
+    { message: "From date cannot be after To date. [FORM-DATE-ORDER]" }
   );
   assert.throws(
     () => createStudyWindow({
@@ -106,7 +114,7 @@ test("rejects missing, invalid, reversed, or future date ranges", () => {
       timeZone: "America/New_York",
       submittedAt: new Date("2026-07-30T02:00:00.000Z")
     }),
-    { message: "To date cannot be in the future." }
+    { message: "To date cannot be in the future. [FORM-DATE-FUTURE]" }
   );
 });
 

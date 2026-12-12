@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
+import { ExportError } from "../extension/errors.js";
+
 // Pins the exact bytes a Kindroid export downloads through the real popup, against a
 // fake Kindroid API. Each synthetic message's ID in the fixture names the rule it covers.
 function runKindroid(scenario = "ok") {
@@ -62,8 +64,8 @@ test("a Kindroid error downloads nothing, shows the error and still clears the k
   const result = runKindroid("http401");
   assert.equal(result.bytes, null);
   assert.equal(result.tone, "error");
-  assert.match(result.status, /did not accept this API key/);
-  assert.match(result.reveals.at(-1).status, /did not accept this API key/);
+  assert.equal(result.status, new ExportError("KIN-401").message);
+  assert.equal(result.reveals.at(-1).status, result.status);
   assert.equal(result.progress, "");
   assert.equal(result.keyAfter, "");
   assert.deepEqual(result.disabled, enabled);
@@ -84,8 +86,8 @@ test("a missing or malformed key is rejected before any request and kept for cor
     const result = runKindroid(scenario);
     assert.equal(result.bytes, null, scenario);
     assert.equal(result.tone, "error", scenario);
-    assert.match(result.status, /starts with kn_/, scenario);
-    assert.match(result.reveals.at(-1)?.status ?? "", /starts with kn_/, scenario);
+    assert.equal(result.status, new ExportError("FORM-KEY").message, scenario);
+    assert.equal(result.reveals.at(-1)?.status, result.status, scenario);
     assert.deepEqual(result.requests, [], scenario);
     assert.equal(result.keyAfter, key, scenario);
     assert.deepEqual(result.disabled, enabled, scenario);

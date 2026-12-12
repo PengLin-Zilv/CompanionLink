@@ -1,3 +1,5 @@
+import { ExportError } from "./errors.js";
+
 const CSV_COLUMNS = [
   "Timestamp_Local", "Local_Timezone", "Timestamp_UTC", "Timestamp_Eastern",
   "From", "Text", "Reaction", "Notes"
@@ -11,7 +13,7 @@ export function normalizeParticipantFilename(participantId) {
   const core = withoutCsv[0]?.toLowerCase() === "p" ? withoutCsv.slice(1) : withoutCsv;
 
   if (!core || !/^[A-Za-z0-9_-]+$/.test(core)) {
-    throw new Error("Participant ID must contain only letters, numbers, underscores, or hyphens.");
+    throw new ExportError("FORM-ID");
   }
 
   return `P${core}.csv`;
@@ -26,8 +28,11 @@ export function messagesToRows(historyEvent, timeZone = Intl.DateTimeFormat().re
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     const instantMs = new Date(message.meta.timestamp).getTime();
+    // This check and the two in recordsToRows guard CompanionLink's own code, since
+    // clients check every time first. They quote nothing, and the window shows the
+    // platform's INTERNAL code for them.
     if (Number.isNaN(instantMs)) {
-      throw new Error(`Invalid message timestamp: ${message.meta.timestamp}`);
+      throw new Error("Invalid message timestamp.");
     }
     records.push({
       instantMs,
@@ -53,7 +58,7 @@ export function recordsToRows(records, timeZone) {
 
   return records.map(({ instantMs, from, text, reaction }) => {
     if (!Number.isInteger(instantMs)) {
-      throw new Error(`Invalid message time: ${instantMs}`);
+      throw new Error("Invalid message time.");
     }
     const date = new Date(instantMs);
     return {

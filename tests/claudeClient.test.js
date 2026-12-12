@@ -77,6 +77,15 @@ function fakeClaude(responses) {
   return { getJson, paths };
 }
 const oneOrg = (chat) => fakeClaude({ [ORGS]: [{ uuid: "org-1" }], [chatPath("org-1")]: chat });
+
+// Each message ends with its check's code; one wording can come with several codes.
+const SIGNED_IN = "If this repeats while you are signed in, send this message to the research team.";
+const REPEATS = "If this repeats, send this message to the research team.";
+const coded = (text, code) => `${text} [${code}]`;
+const SIGN_IN = (code) => coded(`Sign in to Claude in this tab, refresh the page, then try again. ${SIGNED_IN}`, code);
+const UNREADABLE = (code) =>
+  coded(`Could not read from Claude. Check your connection, refresh the Claude page, then try again. ${SIGNED_IN}`, code);
+const TAB = (code) => coded(`Could not read the Claude tab. Refresh it, then try again. ${SIGNED_IN}`, code);
 const run = (claude, window = studyWindow) =>
   exportClaudeConversation({ tabId: 7, conversationId: ID, studyWindow: window, getJson: claude.getJson });
 
@@ -163,7 +172,9 @@ test("a chat no organization has is not found", async () => {
     [chatPath("org-1")]: 404,
     [chatPath("org-2")]: 403
   });
-  await assert.rejects(run(claude), /Claude could not find this chat\. Open it again from Claude's sidebar, then try again\./);
+  await assert.rejects(run(claude), {
+    message: coded(`Claude could not find this chat. Open it again from Claude's sidebar, then try again. ${REPEATS}`, "CLA-ORG")
+  });
 });
 
 test("signed out, rate limited or unreachable stops the search at once", async () => {
@@ -182,8 +193,7 @@ test("signed out, rate limited or unreachable stops the search at once", async (
 });
 
 test("a login without organizations is asked to sign in", async () => {
-  await assert.rejects(run(fakeClaude({ [ORGS]: [] })),
-    /Sign in to Claude in this tab, refresh the page, then try again\./);
+  await assert.rejects(run(fakeClaude({ [ORGS]: [] })), { message: SIGN_IN("CLA-ORGS-EMPTY") });
 });
 
 test("a chat without messages is an empty export", async () => {
@@ -192,7 +202,7 @@ test("a chat without messages is an empty export", async () => {
 
 test("a message outside the dates still has its time checked", async () => {
   const broken = conversation(MESSAGES.map((m) => (m.uuid === "april-q" ? { ...m, created_at: null } : m)));
-  await assert.rejects(run(oneOrg(broken)), /Claude returned an invalid chat message\. Please try again\./);
+  await assert.rejects(run(oneOrg(broken)), { message: `Claude returned an invalid chat message. Please try again. ${REPEATS} [CLA-TIME]` });
 });
 
 test("an odd message outside the dates does not block the chat", async () => {
@@ -209,36 +219,42 @@ test("a message sent before Claude finished its last reply stops the export", as
     ...MESSAGES,
     message("pending", "at-end", "human", "2026-10-14T04:05:00Z", [text("Write an essay")])
   ], "at-end");
-  await assert.rejects(run(oneOrg(replying)), /has not finished its last reply/);
+  await assert.rejects(run(oneOrg(replying)), {
+    message: coded(`Claude has not finished its last reply in this chat. Wait for it to finish, or click Retry in Claude if it stopped, then try again. ${REPEATS}`, "CLA-NOT-FINISHED")
+  });
 });
 
 const inWindow = (changes) => conversation([{ ...message("x1", ROOT, "human", "2026-10-13T12:00:00Z", [text("Hi")]), ...changes }]);
 
-for (const [name, responses, pattern] of [
-  ["organizations that are not a list", { [ORGS]: { organizations: [] } }, /unexpected response/],
-  ["an organization without an id", { [ORGS]: [{ uuid: "org-1" }, { name: "Team" }] }, /unexpected response/],
-  ["another chat's response", { [ORGS]: [{ uuid: "org-1" }], [chatPath("org-1")]: { ...CHAT, uuid: ROOT } }, /unexpected response/],
+const UNEXPECTED = (code) => coded(`Claude returned an unexpected response. Please try again. ${REPEATS}`, code);
+const INCOMPLETE = (code) => coded(`Claude returned an incomplete chat. Please try again. ${REPEATS}`, code);
+const INVALID = (code) => coded(`Claude returned an invalid chat message. Please try again. ${REPEATS}`, code);
+for (const [name, responses, expected] of [
+  ["organizations that are not a list", { [ORGS]: { organizations: [] } }, UNEXPECTED("CLA-ORGS")],
+  ["an organization without an id", { [ORGS]: [{ uuid: "org-1" }, { name: "Team" }] }, UNEXPECTED("CLA-ORGS")],
+  ["another chat's response", { [ORGS]: [{ uuid: "org-1" }], [chatPath("org-1")]: { ...CHAT, uuid: ROOT } }, UNEXPECTED("CLA-CHAT")],
   ["a chat without its message list",
-    { [ORGS]: [{ uuid: "org-1" }], [chatPath("org-1")]: { ...CHAT, chat_messages: undefined } }, /unexpected response/],
-  ["a leaf that is not a string", oneOrg(conversation(MESSAGES, null)), /incomplete chat/],
-  ["a leaf that is not in the chat", oneOrg(conversation(MESSAGES, "gone")), /incomplete chat/],
-  ["a parent that is not in the chat", oneOrg(conversation(MESSAGES.slice(1))), /incomplete chat/],
+    { [ORGS]: [{ uuid: "org-1" }], [chatPath("org-1")]: { ...CHAT, chat_messages: undefined } }, UNEXPECTED("CLA-CHAT")],
+  ["a leaf that is not a string", oneOrg(conversation(MESSAGES, null)), INCOMPLETE("CLA-LEAF")],
+  ["a leaf that is not in the chat", oneOrg(conversation(MESSAGES, "gone")), INCOMPLETE("CLA-BRANCH")],
+  ["a parent that is not in the chat", oneOrg(conversation(MESSAGES.slice(1))), INCOMPLETE("CLA-BRANCH")],
   ["a branch that loops above the leaf", oneOrg(conversation([
     message("x0", "x1", "human", "2026-10-13T12:00:02Z", []),
     message("x1", "x2", "assistant", "2026-10-13T12:00:01Z", []),
     message("x2", "x1", "human", "2026-10-13T12:00:00Z", [])
-  ], "x0")), /incomplete chat/],
-  ["an unknown sender", oneOrg(inWindow({ sender: "system" })), /invalid chat message/],
-  ["a message without a time", oneOrg(inWindow({ created_at: undefined })), /invalid chat message/],
-  ["a time without a zone", oneOrg(inWindow({ created_at: "2026-10-13T12:00:00" })), /invalid chat message/],
-  ["content that is not a list", oneOrg(inWindow({ content: "Hi" })), /invalid chat message/],
-  ["a text block without string text", oneOrg(inWindow({ content: [{ type: "text", text: { value: "Hi" } }] })), /invalid chat message/]
+  ], "x0")), INCOMPLETE("CLA-BRANCH")],
+  ["an unknown sender", oneOrg(inWindow({ sender: "system" })), INVALID("CLA-MESSAGE")],
+  ["a message without a time", oneOrg(inWindow({ created_at: undefined })), INVALID("CLA-TIME")],
+  ["a time without a zone", oneOrg(inWindow({ created_at: "2026-10-13T12:00:00" })), INVALID("CLA-TIME")],
+  ["content that is not a list", oneOrg(inWindow({ content: "Hi" })), INVALID("CLA-MESSAGE")],
+  ["a text block without string text", oneOrg(inWindow({ content: [{ type: "text", text: { value: "Hi" } }] })), INVALID("CLA-MESSAGE")]
 ]) {
   test(`stops with an error on ${name}`, async () => {
     const claude = typeof responses.getJson === "function" ? responses : fakeClaude(responses);
     await assert.rejects(run(claude), (error) => {
-      assert.match(error.message, pattern);
-      assert.match(error.message, /^Claude returned an? [a-z ]+\. Please try again\.$/);
+      assert.equal(error.message, expected);
+      // The wording reads as a retry; only the code tells the checks apart.
+      assert.match(error.message, /^Claude returned an? [a-z ]+\. Please try again\. If this repeats, send this message to the research team\. \[CLA-[A-Z-]+\]$/);
       return true;
     });
   });
@@ -274,7 +290,7 @@ function stubTab(t, respond, { timeoutMs } = {}) {
 
 test("the fetcher runs in the tab's own world with its sign-in, uncached, and returns the body", async (t) => {
   const tab = stubTab(t, async () => new Response(JSON.stringify([{ uuid: "org-1" }]), { status: 200 }));
-  assert.deepEqual(await claudeTabFetcher(7)("/api/organizations"), [{ uuid: "org-1" }]);
+  assert.deepEqual(await claudeTabFetcher(7)("/api/organizations", "orgs"), [{ uuid: "org-1" }]);
   // No world: "MAIN", so the page cannot replace fetch; same-origin cookies still go.
   assert.deepEqual(tab.injections, [{ target: { tabId: 7 }, args: ["https://claude.ai/api/organizations", 60000] }]);
   assert.equal(tab.fetches.length, 1);
@@ -284,35 +300,57 @@ test("the fetcher runs in the tab's own world with its sign-in, uncached, and re
   assert.ok(tab.fetches[0].init.signal instanceof AbortSignal);
 });
 
-test("the fetcher turns each failure into a fixed message", async (t) => {
-  const signIn = /^Sign in to Claude in this tab, refresh the page, then try again\.$/;
-  const unreadable = /^Could not read from Claude\. Check your connection, refresh the Claude page, then try again\.$/;
+// Each request has its own codes. A 403 or another 4xx for the chat gets the catch-all
+// code, which the organization search reads as that organization saying no.
+test("the fetcher turns each failure into a fixed message, by request", async (t) => {
   let respond;
   stubTab(t, (url, init) => respond(url, init));
   const getJson = claudeTabFetcher(7);
-  for (const [status, pattern] of [
-    [401, signIn],
-    [403, signIn],
-    [429, /^Claude is limiting requests\. Wait a few minutes, then try again\.$/],
-    [500, /^Claude returned an error \(HTTP 500\)\. Please try again\.$/]
+  const limited = (code) => coded("Claude is limiting requests. Wait a few minutes, then try again.", code);
+  const down = (code) => coded(`Claude is not responding. Please try again later. ${REPEATS}`, code);
+  const http = (status, code) => coded(`Claude returned an error (HTTP ${status}). Please try again. ${REPEATS}`, code);
+  for (const [request, status, message] of [
+    ["orgs", 401, SIGN_IN("CLA-ORGS-401")],
+    ["orgs", 403, SIGN_IN("CLA-ORGS-403")],
+    ["orgs", 404, http(404, "CLA-ORGS-HTTP")],
+    ["orgs", 429, limited("CLA-ORGS-429")],
+    ["orgs", 500, down("CLA-ORGS-5XX")],
+    ["chat", 401, SIGN_IN("CLA-401")],
+    ["chat", 403, http(403, "CLA-HTTP")],
+    ["chat", 429, limited("CLA-429")],
+    ["chat", 503, down("CLA-5XX")]
   ]) {
     respond = async () => new Response("{}", { status });
-    await assert.rejects(getJson("/api/organizations"), (error) => {
-      assert.match(error.message, pattern);
+    await assert.rejects(getJson("/api/organizations", request), (error) => {
+      assert.equal(error.message, message);
       assert.equal(error.status, status);
       return true;
-    }, String(status));
+    }, `${request} ${status}`);
   }
-  for (const failing of [
-    async () => { throw new TypeError("Failed to fetch"); },
-    async () => new Response("<html>Just a moment...</html>", { status: 200 })
+  const checkPage = (code) => coded(`Claude showed a page CompanionLink cannot read, such as a check that you are human. Refresh the Claude page, complete any check it shows, then try again. ${SIGNED_IN}`, code);
+  for (const [request, failing, message] of [
+    ["orgs", async () => { throw new TypeError("Failed to fetch"); }, UNREADABLE("CLA-ORGS-NETWORK")],
+    ["chat", async () => { throw new TypeError("Failed to fetch"); }, UNREADABLE("CLA-NETWORK")],
+    // A check page answers 200 with a page that is not JSON.
+    ["orgs", async () => new Response("<html>Just a moment...</html>", { status: 200 }), checkPage("CLA-ORGS-JSON")],
+    ["chat", async () => new Response("<html>Just a moment...</html>", { status: 200 }), checkPage("CLA-JSON")]
   ]) {
     respond = failing;
-    await assert.rejects(getJson("/api/organizations"), (error) => {
-      assert.match(error.message, unreadable);
+    await assert.rejects(getJson("/api/organizations", request), (error) => {
+      assert.equal(error.message, message);
       assert.equal(error.status, 0);
       return true;
-    });
+    }, message);
+  }
+});
+
+// The search passes each request's name, so the same status names the list or the chat.
+test("a 401 names the request it came from", async (t) => {
+  for (const [orgsStatus, chatStatus, code] of [[401, 200, "CLA-ORGS-401"], [200, 401, "CLA-401"]]) {
+    stubTab(t, async (url) => url === "https://claude.ai/api/organizations"
+      ? new Response(JSON.stringify([{ uuid: "org-1" }]), { status: orgsStatus })
+      : new Response(JSON.stringify(CHAT), { status: chatStatus }));
+    await assert.rejects(exportClaudeConversation({ tabId: 7, conversationId: ID, studyWindow }), { message: SIGN_IN(code) }, code);
   }
 });
 
@@ -328,7 +366,7 @@ test("a request that hangs times out as a read failure", { timeout: 2000 }, asyn
       reject(init.signal.reason);
     });
   }), { timeoutMs: 5 });
-  await assert.rejects(claudeTabFetcher(7)("/api/organizations"), /Could not read from Claude\./);
+  await assert.rejects(claudeTabFetcher(7)("/api/organizations", "orgs"), { message: UNREADABLE("CLA-ORGS-NETWORK") });
 });
 
 test("a tab the extension cannot run in gives the tab message", async (t) => {
@@ -336,9 +374,22 @@ test("a tab the extension cannot run in gives the tab message", async (t) => {
   globalThis.chrome.scripting.executeScript = async () => {
     throw new Error("Cannot access contents of the page");
   };
-  await assert.rejects(claudeTabFetcher(7)("/api/organizations"), (error) => {
-    assert.equal(error.message, "Could not read the Claude tab. Refresh it, then try again.");
-    assert.equal(error.status, undefined);
+  await assert.rejects(claudeTabFetcher(7)("/api/organizations", "orgs"), (error) => {
+    assert.equal(error.message, TAB("CLA-TAB"));
+    assert.equal(error.status, 0);
     return true;
   });
+});
+
+// As when the function throws in the tab: the search stops, as for no response.
+test("no usable result gives the tab message", async (t) => {
+  for (const injection of [[], [{ result: null }], [{ result: {} }]]) {
+    stubTab(t, async () => new Response("[]", { status: 200 }));
+    globalThis.chrome.scripting.executeScript = async () => injection;
+    await assert.rejects(claudeTabFetcher(7)("/api/organizations", "orgs"), (error) => {
+      assert.equal(error.message, TAB("CLA-TAB"));
+      assert.equal(error.status, 0);
+      return true;
+    }, JSON.stringify(injection));
+  }
 });

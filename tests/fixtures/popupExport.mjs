@@ -1,5 +1,9 @@
 // Run the real popup modules with only browser/network boundaries replaced.
+// Usage: popupExport.mjs [close | malformed | repeat | badid | servererror | raw]; the
+// last three put a synthetic account ID and token where a raw error would quote them.
 const NativeDate = Date;
+const scenario = process.argv[2];
+const SECRET = "synthetic-account-id-zz synthetic-auth-token";
 globalThis.Date = class extends NativeDate {
   constructor(...args) {
     super(...(args.length ? args : ["2026-09-09T12:00:00Z"]));
@@ -15,7 +19,12 @@ const elements = new Map([
   ["#to-date", { value: "2026-09-07" }],
   ["#api-key", { value: "" }],
   ["#export-button", {}],
-  ["#status", { dataset: {} }],
+  // As in the DOM, the status reads as the text of the parts it is given; the code part
+  // is kept to check it is the one that does not wrap.
+  ["#status", { dataset: {}, replaceChildren(...parts) {
+    this.textContent = parts.map((part) => part.textContent ?? part).join("");
+    this.code = parts.find((part) => part.className === "code")?.textContent;
+  } }],
   // Replika never scrolls the status into view (the reveal is Kindroid-only).
   ["#progress", { reveals: 0, scrollIntoView() { this.reveals += 1; } }],
   ["#export-form", { addEventListener(_event, listener) { submit = listener; } }]
@@ -36,7 +45,7 @@ globalThis.chrome = {
     query: async () => [{ id: 1, url: "https://my.replika.com/chat" }],
     sendMessage: (_id, _message, callback) => callback({ initMessage: JSON.stringify({
       event_name: "init", payload: {}, token: "fixture",
-      auth: { user_id: "10", auth_token: "fixture", device_id: "fixture" }
+      auth: { user_id: scenario === "badid" ? SECRET : "10", auth_token: "fixture", device_id: "fixture" }
     }) })
   },
   scripting: { executeScript: async () => {} },
@@ -52,14 +61,23 @@ const batches = [
     message("boundary", "2026-09-07T07:00:00Z")]
 ];
 globalThis.WebSocket = class {
-  constructor() { this.historyRequests = 0; queueMicrotask(() => this.onopen()); }
+  constructor() {
+    if (scenario === "raw") throw new Error(`Socket failed for ${SECRET}`);
+    this.historyRequests = 0;
+    queueMicrotask(() => this.onopen());
+  }
   send(raw) {
     const request = JSON.parse(raw);
     let payload = {};
+    if (request.event_name === "history" && scenario === "servererror") {
+      queueMicrotask(() => this.onmessage({ data: JSON.stringify({
+        event_name: "error", token: "fixture", payload: { error_message: SECRET }
+      }) }));
+      return;
+    }
     if (request.event_name === "history") {
       this.historyRequests++;
-      if (this.historyRequests === 2 && process.argv[2]) {
-        const scenario = process.argv[2];
+      if (this.historyRequests === 2 && ["close", "malformed", "repeat"].includes(scenario)) {
         if (scenario === "close") {
           queueMicrotask(() => this.onclose?.());
           return;
@@ -88,6 +106,7 @@ await submit({ preventDefault() {} });
 console.log(JSON.stringify({
   filename, csv: downloadedBlob ? await downloadedBlob.text() : null,
   status: elements.get("#status").textContent,
+  code: elements.get("#status").code,
   tone: elements.get("#status").dataset.tone,
   disabled: ["#participant-id", "#from-date", "#to-date", "#export-button"]
     .map((selector) => elements.get(selector).disabled),
