@@ -1,7 +1,8 @@
 # Technical Notes
 
-Details behind the [README](../README.md): date boundaries, the exact CSV format, how
-each export works and when it stops, browser permissions, development and releases.
+Details behind the [README](../README.md): date boundaries, the exact CSV format,
+lab-specific defaults, how each export works and when it stops, browser permissions,
+development and releases.
 
 ## Dates
 
@@ -56,6 +57,40 @@ Every platform ends each row with `Notes`, empty in every row and present in a f
 On every platform, dates with no messages give a file with only the column names. That is a successful export, not a failure.
 
 A file saved from Excel as CSV UTF-8 (Comma delimited) is still UTF-8, so the README's R and Python settings read it; both accept a file with or without a byte order mark. Excel's other CSV types write the computer's legacy encoding instead: characters outside it, such as emojis, are lost, and accented letters are written in a form the README's settings cannot read: Python stops with a decoding error, and R may stop reading at the first line that contains one, with only a warning. Check that a notes file has as many rows as its download. Excel writes each cell as it displays it, which changes the local and Eastern timestamps and some text; the [Replika researcher guide](replika/researcher-guide.md#notes-column) lists what to expect. Excel also opens and saves CSV files with the computer's list separator: where that is a semicolon, as in much of continental Europe, the file does not split into columns when opened, and a file saved there uses semicolons.
+
+## Lab-Specific Defaults
+
+CompanionLink has no settings: one Chrome Web Store build gives every study the same file name pattern, columns and values. Some of these, such as the file name and `Timestamp_Eastern`, follow the developers' own lab setup and may not suit another study; adjust for them in analysis rather than in the extension.
+
+**File name.** The extension drops a trailing `.csv` and one leading `P` or `p` from the Participant ID, then adds `P`; the rest may contain only letters, numbers, `_` and `-`. So an ID that starts with another letter gains a `P`, and one whose own first letter is a `p` gets a capital `P`:
+
+```text
+S12     -> PS12.csv
+pilot01 -> Pilot01.csv
+```
+
+To keep file names predictable, give participants IDs made of numbers, or of `P` and numbers. Files can also be renamed after collection: the name is the only place the ID appears.
+
+**`Timestamp_Eastern`.** It is always in `America/New_York`, because the developers' lab works in US Eastern Time. It holds nothing `Timestamp_UTC` does not, so other labs can ignore or drop it and convert `Timestamp_UTC` to any time zone. For example, to `Europe/London` in R, with the file read using the README's settings:
+
+```r
+utc <- as.POSIXct(d$Timestamp_UTC, tz = "UTC", format = "%Y-%m-%dT%H:%M:%OS")
+d$Timestamp_London <- format(utc, format = "%Y-%m-%d %H:%M:%S", tz = "Europe/London")
+```
+
+In Python 3.11 or newer, for each row from `csv.DictReader`, after `from datetime import datetime` and `from zoneinfo import ZoneInfo` (on Windows, also install the `tzdata` package):
+
+```python
+row["Timestamp_London"] = datetime.fromisoformat(row["Timestamp_UTC"]).astimezone(ZoneInfo("Europe/London")).strftime("%Y-%m-%d %H:%M:%S")
+```
+
+Both give the extension's own `YYYY-MM-DD HH:mm:ss` format and follow daylight saving time.
+
+**Fixed values.** The `From` labels and `Reaction` values are the same in every study ([CSV Format](#csv-format)). Recode them in analysis if a study uses other names.
+
+**Row order.** Rows are newest first. For oldest first, reverse the rows, with `d <- d[rev(seq_len(nrow(d))), ]` in R or `rows.reverse()` in Python, rather than sorting by time: a Gemini prompt and its reply share one time.
+
+**Changing the extension.** Under its license, GPL-3.0-only, a lab may fork CompanionLink. The file name rule, the columns and the Eastern time zone are in `extension/csvWriter.js`; each app's `From` and `Reaction` values are in its client, such as `extension/kindroidClient.js`. The golden files in `tests/` must change with them. A modified build must say that it was modified (GPL-3.0, section 5) and cannot use CompanionLink's Chrome Web Store listing; if you publish it, give it its own name so participants and citations do not mistake it for CompanionLink. To propose a change to CompanionLink itself, open an issue first: it would be a breaking change to the CSV ([Versioning And Releases](#versioning-and-releases)).
 
 ## How Each Export Works And When It Stops
 
